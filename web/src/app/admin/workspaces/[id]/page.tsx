@@ -156,7 +156,10 @@ function PlanEditor({ id, plan, clicksIncluded }: { id: string; plan: string; cl
     <Card>
       <CardHeader title="Plan and limits" />
       <CardBody className="space-y-4">
-        <p className="text-sm text-ink-3">Plans are assigned by hand until billing exists.</p>
+        <p className="text-sm text-ink-3">
+          Use this form to grant a complimentary plan or edit the click allowance.
+          For a workspace with an entitled subscription, use a provider-backed plan change.
+        </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Plan">
             <Input value={planValue} onChange={(e) => setPlanValue(e.target.value)} />

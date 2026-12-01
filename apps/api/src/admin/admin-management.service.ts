@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Inject, Injectable, NotFoundException } from "@nestjs/common";
 import type {
   AdminUserList,
   AdminUserRow,
@@ -9,6 +9,7 @@ import type {
   AdminViewAsWorkspace,
   AdminListQuery,
   AdminUpdateWorkspaceInput,
+  SubscriptionStatus,
 } from "@snapurl/contract";
 import {
   and,
@@ -26,6 +27,7 @@ import {
   or,
   refreshTokens,
   sql,
+  subscriptions,
   users,
   workspaces,
   writeAdminAuditEntry,
@@ -35,6 +37,7 @@ import {
 import { DB } from "../database/database.module.js";
 import { MailService } from "../mail/mail.service.js";
 import { TokenService } from "../auth/token.service.js";
+import { isEntitled } from "../billing/billing-lifecycle.js";
 import { WorkspaceRemovalService } from "../workspaces/workspace-removal.service.js";
 import type { AdminIdentity } from "./admin.service.js";
 
@@ -332,33 +335,52 @@ export class AdminManagementService {
     input: AdminUpdateWorkspaceInput,
     actor: AdminActor,
   ): Promise<AdminWorkspaceDetail> {
-    const [before] = await this.db
-      .select({
-        plan: workspaces.plan,
-        clicksIncluded: workspaces.clicksIncluded,
-        newAccountLimitsLiftedAt: workspaces.newAccountLimitsLiftedAt,
-      })
-      .from(workspaces)
-      .where(eq(workspaces.id, workspaceId))
-      .limit(1);
-    if (!before) throw new NotFoundException("No such workspace.");
-
-    const patch: {
-      plan?: string;
-      clicksIncluded?: number;
-      newAccountLimitsLiftedAt?: Date | null;
-      updatedAt: Date;
-    } = { updatedAt: new Date() };
-    if (input.plan !== undefined) patch.plan = input.plan;
-    if (input.clicksIncluded !== undefined) patch.clicksIncluded = input.clicksIncluded;
-    /* #993 — lift stamps the column with "now"; re-apply clears it to null. A
-       re-lift of an already-lifted workspace just rewrites the timestamp, which
-       is harmless. */
-    if (input.liftNewAccountLimits !== undefined) {
-      patch.newAccountLimitsLiftedAt = input.liftNewAccountLimits ? new Date() : null;
-    }
-
     await this.db.transaction(async (tx) => {
+      // Serialize the edit with the webhook's workspace update before reading
+      // subscription ownership. A webhook committed before this lock is visible
+      // to the next read. A webhook waiting on this lock mirrors its plan after us.
+      const [before] = await tx
+        .select({
+          plan: workspaces.plan,
+          clicksIncluded: workspaces.clicksIncluded,
+          newAccountLimitsLiftedAt: workspaces.newAccountLimitsLiftedAt,
+        })
+        .from(workspaces)
+        .where(eq(workspaces.id, workspaceId))
+        .for("no key update");
+      if (!before) throw new NotFoundException("No such workspace.");
+
+      const now = new Date();
+      const patch: {
+        plan?: string;
+        clicksIncluded?: number;
+        newAccountLimitsLiftedAt?: Date | null;
+        updatedAt: Date;
+      } = { updatedAt: now };
+      if (input.plan !== undefined && input.plan !== before.plan) {
+        const [subscription] = await tx
+          .select({
+            status: subscriptions.status,
+            currentPeriodEnd: subscriptions.currentPeriodEnd,
+            cancelAtPeriodEnd: subscriptions.cancelAtPeriodEnd,
+            graceEndsAt: subscriptions.graceEndsAt,
+          })
+          .from(subscriptions)
+          .where(eq(subscriptions.workspaceId, workspaceId));
+        if (subscription && isEntitled({ ...subscription, status: subscription.status as SubscriptionStatus }, now)) {
+          throw new ConflictException({
+            code: "PROVIDER_SUBSCRIPTION_OWNS_PLAN",
+            message: "This subscription controls the workspace plan. Use a provider-backed plan change.",
+          });
+        }
+        patch.plan = input.plan;
+      }
+      if (input.clicksIncluded !== undefined) patch.clicksIncluded = input.clicksIncluded;
+      // Lifting the new-account limits records the time. Reapplying clears it.
+      if (input.liftNewAccountLimits !== undefined) {
+        patch.newAccountLimitsLiftedAt = input.liftNewAccountLimits ? now : null;
+      }
+
       await tx.update(workspaces).set(patch).where(eq(workspaces.id, workspaceId));
       await writeAdminAuditEntry(tx, {
         actorId: actor.admin.id,

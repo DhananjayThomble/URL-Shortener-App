@@ -12,6 +12,7 @@ import {
   inArray,
   links,
   memberships,
+  subscriptions,
   users,
   workspaces,
   type Database,
@@ -218,6 +219,36 @@ describeDb("#969 — admin actions audit and view-as is read-only", () => {
     expect(ws?.plan).toBe("Pro");
     expect(ws?.clicksIncluded).toBe(5_000_000);
   });
+
+  it.each(["active", "trialing", "past_due", "cancelled"])(
+    "#1045 rejects manual plan changes while a %s provider subscription owns the plan",
+    async (status) => {
+      const s = await seedUserWithWorkspace(`owned-${status}`);
+      const periodEnd = new Date(Date.now() + 60 * 60 * 1000);
+      await db.update(workspaces).set({ plan: "Pro" }).where(eq(workspaces.id, s.workspaceId));
+      await db.insert(subscriptions).values({
+        workspaceId: s.workspaceId,
+        planKey: "pro",
+        interval: "monthly",
+        provider: "razorpay",
+        status,
+        currentPeriodEnd: periodEnd,
+        graceEndsAt: status === "past_due" ? periodEnd : null,
+        cancelAtPeriodEnd: status === "cancelled" ? periodEnd : null,
+      });
+
+      await expect(service.updateWorkspace(s.workspaceId, { plan: "Team", clicksIncluded: 500 }, actor))
+        .rejects.toMatchObject({
+          status: 409,
+          response: { code: "PROVIDER_SUBSCRIPTION_OWNS_PLAN" },
+        });
+      expect(await auditRowsFor(s.workspaceId)).toHaveLength(0);
+
+      const updated = await service.updateWorkspace(s.workspaceId, { clicksIncluded: 750 }, actor);
+      expect(updated).toMatchObject({ plan: "Pro", clicksIncluded: 750 });
+      expect(await auditRowsFor(s.workspaceId)).toHaveLength(1);
+    },
+  );
 
   it("view-as records the access AND changes nothing in the workspace or its links", async () => {
     const s = await seedUserWithWorkspace("viewas", { links: 2 });
