@@ -84,11 +84,7 @@ function NavLinks({ counts, onNavigate }: { counts: Counts; onNavigate?: () => v
 /**
  * This month's click count, shared by the desktop sidebar and mobile drawer.
  *
- * A plain count, not a meter (#657). `clicksIncluded` is a column nothing
- * enforces (docs/DECISIONS.md, Billing), so drawing `clicksUsed / clicksIncluded`
- * as a filling bar advertised a cap that does not exist — and contradicted
- * /pricing ("Clicks · counted, never capped") and Settings → Usage, which
- * already show the bare number.
+ * Keep this summary aligned with Settings → Usage, which shows the same count.
  */
 function ClicksThisMonth() {
   // #771 — the count moves server-side while this stays mounted; keep it current.
@@ -100,7 +96,7 @@ function ClicksThisMonth() {
         <b className="text-ink-2 font-mono tnum">{ws ? ws.clicksUsed.toLocaleString() : "—"}</b>
       </div>
       <p className="text-[10.5px] text-ink-3 mt-[7px] leading-[1.45]">
-        Counted, never capped. Links, QR codes and edits are never metered.
+        Total recorded for this workspace.
       </p>
     </div>
   );

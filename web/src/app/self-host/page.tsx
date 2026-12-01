@@ -38,7 +38,7 @@ const PRINCIPLES = [
 
 const CLOUD = [
   "Managed and updated for you",
-  "Currently free — only clicks are counted",
+  "Free plan on the shared SnapURL domain",
   "Nothing to provision or patch",
   "Start in seconds with an email and password",
 ];
@@ -47,7 +47,7 @@ const SELFHOST = [
   "Runs on your own infrastructure",
   "No SnapURL bill and no SnapURL in the loop",
   "Your database, your backups, your control",
-  "A Docker Compose stack: Postgres, the app and automatic TLS",
+  "Docker Compose for the backend and TLS, with the dashboard deployed separately",
 ];
 
 export default function SelfHostPage() {

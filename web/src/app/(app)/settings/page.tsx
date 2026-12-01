@@ -54,13 +54,11 @@ export default function SettingsPage() {
   const appearance = useAppearance();
   const save = useUpdateWorkspace();
   const toast = useToast();
-  // #988 — when billing is ON for an owner, the Billing card replaces the
-  // "everything is free, no billing to manage" note below (which is only true
-  // on a `none` build). The query is owner-gated and 404→BILLING_OFF, so a
-  // non-owner or a billing-off deploy keeps the original free messaging.
+  // Only owners query billing. A confirmed disabled response lets us explain
+  // why the Billing card is absent.
   const isOwner = me?.role === "owner";
   const subscription = useSubscription({ enabled: isOwner });
-  const billingOn = isOwner && subscription.data !== undefined && subscription.data !== BILLING_OFF;
+  const billingOff = subscription.data === BILLING_OFF;
 
   /* Every control below used to be uncontrolled -- defaultValue with no
      onChange and no submit -- so each edit survived exactly until the next
@@ -417,26 +415,11 @@ export default function SettingsPage() {
                   {ws ? ws.clicksUsed.toLocaleString() : "—"}
                 </b>
               </div>
-              <div className="flex flex-col">
-                {["Links", "QR codes", "Destination edits", "Custom domains", "Bio pages", "Team members"].map((k) => (
-                  <div key={k} className="flex justify-between py-[7px] border-b border-line last:border-b-0 text-[12.5px]">
-                    <span className="text-ink-3">{k}</span>
-                    <b className="text-good font-semibold">Unlimited</b>
-                  </div>
-                ))}
-              </div>
-              {/* #988 — this "everything is free, nothing to manage" note is
-                  true only on a build with billing OFF. When billing is on for
-                  an owner, the Billing card below is where the plan is managed,
-                  so the note is suppressed to avoid contradicting it. */}
-              {!billingOn ? (
-                <div className="px-[13px] py-[11px] bg-wash-good rounded-[var(--radius-sm)] text-[12.5px] text-good leading-[1.5]">
-                  <b>Everything is free while SnapURL is in development.</b>{" "}
-                  <span className="text-ink-2">
-                    Nothing is metered and there is no billing to manage. Clicks are counted so you can see them, not
-                    to charge for them.
-                  </span>
-                </div>
+              <p className="text-[12.5px] text-ink-3">
+                Your workspace plan determines feature access and limits, including custom domains.
+              </p>
+              {billingOff ? (
+                <p className="text-[12.5px] text-ink-3">There is no billing to manage on this deployment.</p>
               ) : null}
             </CardBody>
           </Card>

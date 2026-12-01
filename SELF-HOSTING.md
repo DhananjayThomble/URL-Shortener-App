@@ -13,12 +13,21 @@ from source, throwaway secrets, host ports). Do not confuse the two.
 Follow the steps in order. A clean machine goes from `git clone` to a working
 shortener on a real domain with TLS by following this document only.
 
+The Compose profile runs the backend. For the dashboard, deploy the Next.js
+app separately with `NEXT_PUBLIC_API_URL=https://<APP_DOMAIN>/api/v1` and set
+`WEB_ORIGIN` in the Compose `.env` to the dashboard's public origin, for
+example `https://dashboard.example.com`. Keep the API and dashboard on the
+same site so browsers can send the session refresh cookie. The
+[frontend deployment guide](docs/DEPLOYMENT.md#frontend--vercel) covers the
+dashboard build and origin settings. Caddy manages HTTPS for `APP_DOMAIN` and
+`SHORT_DOMAIN`; additional aliases require operator-managed DNS and HTTPS.
+
 ## 1. Prerequisites
 
 - A Linux host with **Docker** and the **`docker compose` v2** plugin installed.
 - A **domain you control**, with two public DNS records pointing at this host's
   public IP:
-  - `APP_DOMAIN` (the dashboard + API host), for example `app.example.com`
+  - `APP_DOMAIN` (the backend API host), for example `api.example.com`
   - `SHORT_DOMAIN` (the short-link host), for example `snap.example.com`
 
   Create an **A record** for each (and an **AAAA record** too if the host has a

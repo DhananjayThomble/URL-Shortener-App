@@ -5,9 +5,8 @@ import { MOCK_USER, MOCK_WORKSPACE, mockApi, seedMockSession } from "../support/
    Each assertion below pins one corrected string; the oracle for every one is a
    repo document or a control the app actually ships:
 
-   - Pricing: there is no billing and exactly one plan (docs/DECISIONS.md,
-     "Billing: the controls are removed rather than faked"), so "forever, for now"
-     (self-contradicting) and "on every plan" were unbacked.
+   - The hosted Free plan starts on the shared domain. Custom domains are paid
+     and automatic hosted HTTPS is still tracked by #967.
    - Retention: Settings offers 1 year / 3 years / Forever-up-to-the-operator's-limit
      and says rollups are kept regardless (SELF-HOSTING.md "Retention"), so
      "retained analytics history carries no limit" was false.
@@ -22,26 +21,26 @@ import { MOCK_USER, MOCK_WORKSPACE, mockApi, seedMockSession } from "../support/
 const body = (page: Page) => page.locator("body");
 
 test.describe("marketing copy (#795)", () => {
-  test("/pricing: the price is not 'forever, for now' and nothing claims several plans", async ({ page }) => {
+  test("/pricing distinguishes the hosted Free plan from paid custom domains", async ({ page }) => {
     await page.goto("/pricing");
     const text = await body(page).innerText();
 
     expect(text).not.toMatch(/forever,\s*for now/i);
     expect(text).not.toMatch(/every plan/i);
     await expect(page.getByText("$0", { exact: false }).first()).toBeVisible();
-    await expect(page.getByText("free right now", { exact: false }).first()).toBeVisible();
+    await expect(page.getByText("Shared SnapURL domain", { exact: true })).toBeVisible();
+    await expect(page.getByText(/custom domains require a paid plan/i)).toBeVisible();
+    await expect(page.getByText(/automatic HTTPS.*still in development/i)).toBeVisible();
+    expect(text).not.toMatch(/unlimited|unmetered/i);
   });
 
   test("/pricing: retained analytics history is not listed as limitless; the retention setting is explained", async ({ page }) => {
     await page.goto("/pricing");
 
-    // The "None of these carry a limit" list must not include analytics history.
-    const metered = page.getByRole("heading", { name: "What typical shorteners meter" }).locator("xpath=ancestor::div[1]");
-    await expect(metered).toBeVisible();
-    await expect(metered.getByText("Retained analytics history")).toHaveCount(0);
-
-    await expect(page.getByText("Raw click data is kept for the retention period you choose in Settings")).toBeVisible();
-    await expect(page.getByText("rollups behind your dashboards are kept regardless", { exact: false })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Analytics retention" })).toBeVisible();
+    await expect(page.getByText(/Settings controls how long SnapURL keeps raw click data/)).toBeVisible();
+    await expect(page.getByText(/aggregated totals remain available/i)).toBeVisible();
+    expect(await body(page).innerText()).not.toMatch(/analytics history.*(?:unlimited|limitless)/i);
   });
 
   test("/product: no 'every plan', and the preview bullet matches what /p/<slug> renders", async ({ page }) => {
@@ -49,6 +48,7 @@ test.describe("marketing copy (#795)", () => {
     const text = await body(page).innerText();
 
     expect(text).not.toMatch(/every plan/i);
+    expect(text).not.toMatch(/get automatic SSL|domains are never metered/i);
     expect(text).not.toMatch(/Shows destination, owner and expiry/);
     await expect(page.getByText("Shows the destination, owner and any expiry or start date")).toBeVisible();
     await expect(page.getByText("Destination hidden until the password is entered, on protected links")).toBeVisible();
@@ -60,6 +60,7 @@ test.describe("marketing copy (#795)", () => {
 
     expect(text).not.toMatch(/one command/i);
     expect(text).not.toMatch(/every plan/i);
+    expect(text).not.toMatch(/get automatic SSL|domains aren.t metered/i);
     await expect(page.getByText("self-host with Docker Compose", { exact: false }).first()).toBeVisible();
   });
 
@@ -72,6 +73,7 @@ test.describe("marketing copy (#795)", () => {
 
     const quickstart = page.getByRole("region", { name: "Quick start" });
     await expect(quickstart).toBeVisible();
+    await expect(page.getByText(/dashboard deployed separately/i)).toBeVisible();
     const code = quickstart.locator("pre");
     await expect(code).toContainText("git clone https://github.com/DhananjayThomble/URL-Shortener-App.git");
     await expect(code).toContainText("cd URL-Shortener-App/deploy/single-node");
