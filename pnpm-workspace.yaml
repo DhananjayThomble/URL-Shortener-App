@@ -136,4 +136,7 @@ overrides:
   fast-copy@<4.1.0: ^4.1.0
   qs@<6.16.1: ^6.16.1
   minimatch@<11.0.1: ^11.0.1
-  glob@<14.0.2: ^14.0.2
+  # GHSA-qxr8-q827-836c affects glob through 14.0.5.
+  glob@<14.0.6: ^14.0.6
+  # GHSA-ghv9-86vm-4v8m affects cross-spawn's Windows command handling.
+  "cross-spawn@>=7.0.0 <7.1.0": ^7.1.0
