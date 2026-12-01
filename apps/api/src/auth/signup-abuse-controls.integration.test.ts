@@ -249,7 +249,7 @@ describeDb("#993 sign-up and account abuse controls", () => {
 
   /* ---- 1. unverified-owner edge gate + verify lifts it ---- */
 
-  it("holds an unverified owner's link (gate=not_active) and releases it after verification", async () => {
+  it("#1065 reports an unverified owner and holds their link until verification", async () => {
     const mail = new FakeMail();
     const auth = makeAuth(db, mail, { botOk: true });
     const resolver = new PostgresLinkResolver(db);
@@ -264,7 +264,8 @@ describeDb("#993 sign-up and account abuse controls", () => {
     );
 
     const email = `unverified-owner-${stamp}@example.com`;
-    await auth.register({ name: "Fresh Owner", email, password: "a-long-enough-password" });
+    const session = await auth.register({ name: "Fresh Owner", email, password: "a-long-enough-password" });
+    expect(session.user.emailVerified).toBe(false);
     const [u] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
     createdUserIds.push(u!.id);
     const [m] = await db
@@ -273,6 +274,7 @@ describeDb("#993 sign-up and account abuse controls", () => {
       .where(eq(memberships.userId, u!.id));
     const workspaceId = m!.workspaceId;
     createdWorkspaceIds.push(workspaceId);
+    expect((await auth.me(u!.id, workspaceId)).emailVerified).toBe(false);
 
     const slug = `held-${stamp}`;
     const link = await links_.create(workspaceId, toActor({ userId: u!.id, label: email }), createInput({ slug }));
@@ -288,6 +290,7 @@ describeDb("#993 sign-up and account abuse controls", () => {
     await auth.resendEmailVerification(email);
     const token = mail.sent.at(-1)!.token;
     await auth.verifyEmail(token);
+    expect((await auth.me(u!.id, workspaceId)).emailVerified).toBe(true);
 
     // Now the resolver reports the link live and the gate lets it through.
     const live = await resolver.resolve("localhost:3002", link.slug);

@@ -5,9 +5,19 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Sidebar, Topbar } from "@/components/app-shell";
 import { CreateLinkDrawer } from "@/components/links/create-link-drawer";
 import { PlatformBanner } from "@/components/platform-banner";
+import { Button } from "@/components/ui";
 import { ToastProvider } from "@/components/ui/toast";
 import { NEW_LINK_QUERY_PARAM } from "@/lib/hero-shorten";
-import { useBioPages, useDomains, useLinks, useMe, useMembers, useWorkspaceChangeGuard } from "@/lib/api/hooks";
+import {
+  useBioPages,
+  useDomains,
+  useEmailVerificationSync,
+  useLinks,
+  useMe,
+  useMembers,
+  useResendEmailVerification,
+  useWorkspaceChangeGuard,
+} from "@/lib/api/hooks";
 import { countedDomains, memberCounts } from "@/lib/plural";
 import { loginRedirectFor } from "@/lib/safe-next";
 
@@ -25,6 +35,7 @@ import { loginRedirectFor } from "@/lib/safe-next";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { data: me, isPending, isError } = useMe();
+  useEmailVerificationSync();
   // #699 — another tab (or a refresh fallback) moved the token to a different
   // workspace: drop everything cached for the old one.
   useWorkspaceChangeGuard();
@@ -43,7 +54,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <ToastProvider>
-      <AuthedShell>{children}</AuthedShell>
+      <AuthedShell verificationEmail={me.role === "owner" && me.emailVerified === false ? me.email : undefined}>
+        {children}
+      </AuthedShell>
     </ToastProvider>
   );
 }
@@ -57,7 +70,7 @@ function Booting() {
   );
 }
 
-function AuthedShell({ children }: { children: React.ReactNode }) {
+function AuthedShell({ children, verificationEmail }: { children: React.ReactNode; verificationEmail?: string }) {
   const [creating, setCreating] = useState(false);
   // #660 — the destination to seed the create drawer with when it is opened
   // from the marketing hero's `/links?new=<url>` deep link. Cleared whenever
@@ -100,7 +113,10 @@ function AuthedShell({ children }: { children: React.ReactNode }) {
         <PlatformBanner />
         {/* --toast-inset is the height of whatever toasts are showing (components/ui/toast.tsx), so the
             bottom of the page can always be scrolled clear of them. */}
-        <main className="flex-1 px-[14px] sm:px-[22px] pt-[26px] pb-[calc(60px+var(--toast-inset,0px))]">{children}</main>
+        <main className="flex-1 px-[14px] sm:px-[22px] pt-[26px] pb-[calc(60px+var(--toast-inset,0px))]">
+          {verificationEmail && <EmailVerificationNotice email={verificationEmail} />}
+          {children}
+        </main>
       </div>
       <CreateLinkDrawer
         open={creating}
@@ -111,6 +127,33 @@ function AuthedShell({ children }: { children: React.ReactNode }) {
         }}
       />
     </div>
+  );
+}
+
+function EmailVerificationNotice({ email }: { email: string }) {
+  const resend = useResendEmailVerification();
+  return (
+    <section aria-label="Email verification" className="mb-4 rounded-lg border border-line bg-wash-warn p-4">
+      <h2 className="text-sm font-semibold text-ink">Verify your email to activate your links</h2>
+      <p className="mt-1 text-sm text-ink-2">
+        You can create links now. Visitors can follow them once you verify your email.
+      </p>
+      {resend.isSuccess ? (
+        <p className="mt-3 text-sm text-ink-2" role="status">Check your inbox for a new verification link.</p>
+      ) : (
+        <Button
+          className="mt-3"
+          size="sm"
+          disabled={resend.isPending}
+          onClick={() => resend.mutate({ email })}
+        >
+          {resend.isPending ? "Sending…" : "Resend verification email"}
+        </Button>
+      )}
+      {resend.isError && (
+        <p className="mt-2 text-sm text-bad" role="alert">{resend.error.message}</p>
+      )}
+    </section>
   );
 }
 

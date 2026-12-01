@@ -26,15 +26,19 @@ const STATUS: Record<LinkStatus, { tone: "good" | "warn" | "bad" | "default"; la
 const ACTION_BTN =
   "row-action opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-ink-3 text-[12px] px-[6px] py-[2px] rounded-[4px] hover:bg-surface-3 hover:text-ink transition-opacity";
 
+const VERIFICATION_STATUS = { tone: "warn" as const, label: () => "Awaiting email verification" };
+
 /** `list`: one wide row per link. `grid`: a stacked card (header / destination / footer) for the Grid view (#787). */
 export function LinkRow({
   link,
   defaultOpen = false,
   variant = "list",
+  awaitingVerification = false,
 }: {
   link: Link;
   defaultOpen?: boolean;
   variant?: "list" | "grid";
+  awaitingVerification?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [copied, setCopied] = useState(false);
@@ -44,7 +48,7 @@ export function LinkRow({
   /* Set synchronously on click: `isPending` only reaches the button after a
      re-render, and a double click can land both clicks before that. */
   const inFlight = useRef(false);
-  const status = STATUS[link.status];
+  const status = awaitingVerification && link.status === "active" ? VERIFICATION_STATUS : STATUS[link.status];
   const archived = link.status === "archived";
   const grid = variant === "grid";
 
