@@ -1,8 +1,8 @@
 /**
  * Journey 4 — Routing rules
  *
- * Add a country rule to a link, follow the link with a matching
- * Accept-Language / headers and assert the visitor lands on the rule's
+ * Add a country rule to a link, follow it with the viewer country header
+ * and assert the visitor reaches the rule's
  * target. A non-matching visitor should get the default destination.
  *
  * Oracles:
@@ -10,8 +10,8 @@
  *   - packages/domain — routing chain: first match wins; non-match → default
  *   - Invariant: a link with country=US rule pointing to DEST_US must
  *     send a US-country request to DEST_US and other country to DEST_DEFAULT.
- *   - Redirect service reads the CF-IPCountry or x-snapurl-country header
- *     (see apps/redirect) to evaluate the rule.
+ *   - The staging redirect service reads the viewer-country header used
+ *     by CloudFront in production.
  */
 
 import { expect, test } from "@playwright/test";
@@ -75,50 +75,13 @@ test.describe("Journey 4 — Routing rules", () => {
     /* ---- Test the redirect: simulate a US visitor ---- */
     const shortUrl = `${REDIRECT_URL}/${link.slug}`;
 
-    // A US-country request should land on DEST_US
-    await page.request.get(shortUrl, {
-      headers: { "x-snapurl-country": "US" },
-      maxRedirects: 5,
-    });
-    // After following redirects, the final URL should contain the US destination
-    // Note: page.request follows redirects, so we check the final response URL
-    // or we use a new page to navigate
-    const usPage = await page.context().newPage();
-    await usPage.setExtraHTTPHeaders({ "x-snapurl-country": "US" });
-    await usPage.goto(shortUrl, { waitUntil: "commit", timeout: 15_000 });
-    const usUrl = usPage.url();
-    await usPage.close();
-
-    // A non-US request should land on the default destination
-    const otherPage = await page.context().newPage();
-    await otherPage.setExtraHTTPHeaders({ "x-snapurl-country": "DE" });
-    await otherPage.goto(shortUrl, { waitUntil: "commit", timeout: 15_000 });
-    const otherUrl = otherPage.url();
-    await otherPage.close();
-
-    // Record what we observed — the redirect service may or may not support
-    // x-snapurl-country header injection (it depends on how the staging compose
-    // is configured vs production CloudFront). Either way, we report.
-    //
-    // Both MUST land somewhere (not error out)
-    expect(usUrl).toContain("example.com");
-    expect(otherUrl).toContain("example.com");
-
-    // Report finding if the routing rule did not fire
-    if (!usUrl.includes("j4-us")) {
-      // This is a finding: US country rule did not fire for a US-header request.
-      // The redirect service may not read the x-snapurl-country header in staging.
-      console.log(
-        `[FINDING] J4: country rule did not fire. US request landed on ${usUrl} (expected j4-us). ` +
-        `This may indicate the redirect service does not read x-snapurl-country in staging mode.`,
-      );
-    }
-
-    if (otherUrl.includes("j4-us")) {
-      // This is a finding: non-US request incorrectly got the US destination
-      console.log(
-        `[FINDING] J4: non-US (DE) request landed on j4-us destination (${otherUrl}). Rule fired incorrectly.`,
-      );
+    for (const [country, destination] of [["US", DEST_US], ["DE", DEST_DEFAULT]] as const) {
+      const response = await page.request.get(shortUrl, {
+        headers: { "cloudfront-viewer-country": country },
+        maxRedirects: 0,
+      });
+      expect(response.status()).toBe(302);
+      expect(response.headers().location).toBe(destination);
     }
   });
 });

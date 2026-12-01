@@ -18,7 +18,7 @@
 
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { API_URL, enableCustomDomains, makeEmail, seedPaidOwner, seedAccount, type Session } from "./helpers";
+import { API_URL, DEFAULT_DOMAIN, enableCustomDomains, makeEmail, seedPaidOwner, seedAccount, type Session } from "./helpers";
 
 const RAW_KEY = /\b[a-z][a-z_]*\.(created|updated|deleted|added|removed|verified|invited|joined|role_changed|published|unpublished|revoked|flagged|reviewed|invite_resent)\b/;
 const EVIDENCE = process.env.QA_783_EVIDENCE;
@@ -56,7 +56,7 @@ test.describe("Journey 783 — team activity copy @mobile", () => {
     });
     await api(owner, "POST", "/domains", { domain: host });
     await api(owner, "PUT", "/bio-pages", {
-      domain: "localhost:3002",
+      domain: DEFAULT_DOMAIN,
       slug: bioSlug,
       status: "live",
       profile: { name: "Journey", bio: "" },
@@ -79,7 +79,7 @@ test.describe("Journey 783 — team activity copy @mobile", () => {
     const card = main.getByRole("heading", { name: "Recent activity" }).locator("xpath=../..");
     await expect(card.getByText(`Changed ${mate}'s role from viewer to editor`)).toBeVisible();
     await expect(card.getByText(`Invited ${mate} as viewer`)).toBeVisible();
-    await expect(card.getByText(`Created and published the bio page localhost:3002/${bioSlug}`)).toBeVisible();
+    await expect(card.getByText(`Created and published the bio page ${DEFAULT_DOMAIN}/${bioSlug}`)).toBeVisible();
     await expect(card.getByText(`Connected ${host}`)).toBeVisible();
     await expect(card.getByText(`Created the form /f/${formSlug}`)).toBeVisible();
 
