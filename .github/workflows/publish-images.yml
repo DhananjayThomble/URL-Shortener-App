@@ -7,8 +7,8 @@
 #   packages:write. Publishing an image built from untrusted code is a
 #   supply-chain risk: a pull_request from a fork runs attacker-controlled code
 #   and could ship a poisoned `latest`. So it is gated to release tags
-#   (v*.*.*) and manual workflow_dispatch on the default branch ONLY. It never
-#   triggers on pull_request or on ordinary branch pushes.
+#   (v*.*.*), a successful hosted release, and manual backfills on the default
+#   branch. The workflow always checks out the exact release tag.
 #
 #   It logs in with the BUILT-IN GITHUB_TOKEN (never a PAT) and never dumps the
 #   environment or echoes any secret.
@@ -20,6 +20,23 @@ on:
     tags:
       - "v*.*.*"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to publish
+        type: string
+        required: true
+      publish_latest:
+        description: Also update the latest image tags
+        type: boolean
+        default: false
+  workflow_call:
+    inputs:
+      release_tag:
+        type: string
+        required: true
+      publish_latest:
+        type: boolean
+        default: false
 
 # Only what pushing to GHCR needs: read the checkout, write packages.
 permissions:
@@ -33,6 +50,7 @@ concurrency:
 jobs:
   publish:
     name: Build and push ${{ matrix.app }} (amd64 + arm64)
+    if: startsWith(github.ref, 'refs/tags/v') || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -42,7 +60,22 @@ jobs:
         app: [api, redirect, worker]
 
     steps:
+      - name: Resolve the release tag
+        id: release
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Expected an existing vMAJOR.MINOR.PATCH release tag.' >&2
+            exit 1
+          fi
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+          persist-credentials: false
 
       # arm64 layers are built under emulation on the amd64 runner.
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
@@ -72,15 +105,11 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ghcr.io/${{ steps.owner.outputs.lc }}/snapurl-${{ matrix.app }}
+          flavor: latest=false
           tags: |
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            # Publish `latest` on any v* release tag. {{is_default_branch}} is
-            # FALSE on a tag push (the ref is refs/tags/v*, not the default
-            # branch), so gating on it would mean a release publishes the
-            # version tags but never `latest` — breaking a clean-machine
-            # `docker compose pull` where .env.example defaults SNAPURL_TAG=latest.
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=semver,pattern={{version}},value=${{ steps.release.outputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ steps.release.outputs.tag }}
+            type=raw,value=latest,enable=${{ inputs.publish_latest || startsWith(github.ref, 'refs/tags/v') }}
 
       - name: Build and push
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0

@@ -919,6 +919,8 @@ jobs:
               || (inputs.skip_smoke && needs.smoke.result == 'skipped')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
     # The only job in this workflow that writes to the repository, and it can
     # only create a tag and a release — no AWS credentials, no id-token.
     permissions:
@@ -947,6 +949,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Create release
+        id: release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.plan.outputs.version }}
@@ -966,4 +969,16 @@ jobs:
             --generate-notes \
             --notes "$note" \
             --latest
+          echo "tag=$VERSION" >> "$GITHUB_OUTPUT"
           echo "### Released [$VERSION]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$VERSION)" >> "$GITHUB_STEP_SUMMARY"
+
+  publish-images:
+    name: Publish self-host images
+    needs: release
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-images.yml
+    with:
+      release_tag: ${{ needs.release.outputs.tag }}
+      publish_latest: true
