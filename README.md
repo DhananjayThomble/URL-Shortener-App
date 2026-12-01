@@ -118,18 +118,18 @@ rather than shipping invented data.
 
 ## Self-hosting
 
-The single-node Docker Compose stack runs Postgres, the three server images from
-GHCR, and [Caddy](https://caddyserver.com/) for automatic TLS on the stack's two
+The single-node Docker Compose stack runs Postgres, the three backend services,
+and [Caddy](https://caddyserver.com/) for automatic TLS on the stack's two
 configured hostnames. Deploy the Next.js dashboard separately and point it at
-the API. From a clean machine, start the backend with:
+the API. Build and start the backend using these commands.
 
 ```bash
 git clone https://github.com/DhananjayThomble/URL-Shortener-App.git
 cd URL-Shortener-App/deploy/single-node
 ./init.sh                                  # generates the secrets, then edit .env for your domains
-docker compose pull
-docker compose up -d
-docker compose --profile migrate up migrate
+docker compose -f docker-compose.yml -f docker-compose.source.yml build
+docker compose -f docker-compose.yml -f docker-compose.source.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.source.yml --profile migrate up migrate
 ```
 
 The full walk-through — DNS and prerequisites, the minimum and optional env vars

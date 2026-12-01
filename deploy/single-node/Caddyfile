@@ -19,7 +19,7 @@
 {
 	# Optional ACME account email. Recommended in production so the CA can warn
 	# you about expiries or account issues. Harmless when left blank.
-	email {$ACME_EMAIL}
+	email "{$ACME_EMAIL}"
 }
 
 # ---------------------------------------------------------------------------

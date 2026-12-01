@@ -1,0 +1,25 @@
+# Overlay for building the backend from the checked-out source.
+services:
+  api:
+    image: snapurl-selfhost-api:local
+    build:
+      context: ../..
+      target: runtime
+      args:
+        APP: api
+  redirect:
+    image: snapurl-selfhost-redirect:local
+    build:
+      context: ../..
+      target: runtime
+      args:
+        APP: redirect
+  worker:
+    image: snapurl-selfhost-worker:local
+    build:
+      context: ../..
+      target: runtime
+      args:
+        APP: worker
+  migrate:
+    image: snapurl-selfhost-worker:local

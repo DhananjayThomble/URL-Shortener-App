@@ -78,9 +78,9 @@ test.describe("marketing copy (#795)", () => {
     await expect(code).toContainText("git clone https://github.com/DhananjayThomble/URL-Shortener-App.git");
     await expect(code).toContainText("cd URL-Shortener-App/deploy/single-node");
     await expect(code).toContainText("./init.sh");
-    await expect(code).toContainText("docker compose pull");
-    await expect(code).toContainText("docker compose up -d");
-    await expect(code).toContainText("docker compose --profile migrate up migrate");
+    await expect(code).toContainText("docker compose -f docker-compose.yml -f docker-compose.source.yml build");
+    await expect(code).toContainText("docker compose -f docker-compose.yml -f docker-compose.source.yml up -d");
+    await expect(code).toContainText("docker compose -f docker-compose.yml -f docker-compose.source.yml --profile migrate up migrate");
 
     // The steps that are not a command are said out loud, and the full guide is one click away.
     await expect(quickstart.getByText("APP_DOMAIN", { exact: false }).first()).toBeVisible();
