@@ -27,6 +27,7 @@ const NAV: NavItem[] = [
   { href: "/admin/feedback", label: "Feedback" },
   // #973 — platform-wide analytics.
   { href: "/admin/analytics", label: "Analytics" },
+  { href: "/admin/billing", label: "Billing" },
   // #972 — runtime platform settings.
   { href: "/admin/settings", label: "Settings" },
   // #1020 — runtime kill switches.
@@ -41,7 +42,7 @@ export function AdminShell({ admin, children }: { admin: AdminMe; children: Reac
   return (
     <div className="min-h-screen flex flex-col">
       <header className="border-b border-line-1 bg-surface-1">
-        <div className="mx-auto max-w-6xl px-6 py-3 flex items-center justify-between gap-4">
+        <div className="mx-auto max-w-6xl px-4 py-3 flex flex-wrap items-center justify-between gap-2 md:px-6">
           <div className="flex items-center gap-3">
             <span className="font-mono text-[11px] uppercase tracking-wider text-ink-3">SnapURL</span>
             <span className="text-sm font-semibold text-ink-1">Admin</span>
@@ -52,9 +53,9 @@ export function AdminShell({ admin, children }: { admin: AdminMe; children: Reac
         </div>
       </header>
 
-      <div className="mx-auto w-full max-w-6xl flex-1 px-6 py-6 flex gap-8">
-        <nav aria-label="Admin" className="w-44 shrink-0">
-          <ul className="space-y-1">
+      <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 flex flex-col gap-4 md:flex-row md:gap-8 md:px-6">
+        <nav aria-label="Admin" className="shrink-0 md:w-44">
+          <ul className="flex flex-wrap gap-1 md:block md:space-y-1">
             {NAV.map((item) => {
               const active = pathname === item.href;
               return (

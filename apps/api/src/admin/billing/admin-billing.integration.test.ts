@@ -133,7 +133,7 @@ describeDb("#989 — admin refund (audited) + revenue reads", () => {
     const result = await admin.refund(paymentId, "duplicate charge", actor);
     expect(result.status).toBe("refunded");
     expect(result.paymentId).toBe(paymentId);
-    expect(refundSpy).toHaveBeenCalledWith(`pay_${stamp}_refund`);
+    expect(refundSpy).toHaveBeenCalledWith(`pay_${stamp}_refund`, 49_900);
 
     const [row] = await db.select().from(payments).where(eq(payments.id, paymentId)).limit(1);
     expect(row!.status).toBe("refunded");
@@ -148,6 +148,41 @@ describeDb("#989 — admin refund (audited) + revenue reads", () => {
     expect(audit[0]!.requestIp).toBe("203.0.113.9");
     // cleanup this run's audit row (no workspace FK to cascade it)
     await db.delete(adminAuditLog).where(eq(adminAuditLog.id, audit[0]!.id));
+  });
+
+  it("serializes concurrent refunds and preserves their status when a late charge arrives", async () => {
+    const { workspaceId } = await seedWorkspace("refund-race");
+    const { paymentId, subId } = await seedActiveSub(workspaceId, "refund-race", "monthly", "49900");
+    const providerPaymentId = `pay_${stamp}_refund-race`;
+
+    const requests = await Promise.allSettled([
+      admin.refund(paymentId, "first request", actor),
+      admin.refund(paymentId, "second request", actor),
+    ]);
+
+    expect(requests.filter((request) => request.status === "fulfilled")).toHaveLength(1);
+    expect(requests.find((request) => request.status === "rejected")?.reason).toEqual(
+      expect.objectContaining({ message: "This payment has already been refunded." }),
+    );
+    expect(refundSpy.mock.calls.filter(([id]) => id === providerPaymentId)).toHaveLength(1);
+    const audits = await db.select().from(adminAuditLog).where(eq(adminAuditLog.targetId, paymentId));
+    expect(audits).toHaveLength(1);
+
+    const body = JSON.stringify({
+      id: `evt_${stamp}_refund-race`,
+      event: "subscription.charged",
+      payload: {
+        subscription: { entity: { id: subId, current_end: 1_900_000_000 } },
+        payment: { entity: { id: providerPaymentId, amount: 49_900, currency: "INR", status: "captured" } },
+      },
+    });
+    const { createHmac } = await import("node:crypto");
+    const sig = createHmac("sha256", FAKE.webhookSecret).update(body, "utf8").digest("hex");
+    await billing.handleWebhook(billing.verifyWebhook(body, sig)!);
+
+    const history = await admin.workspaceEvents(workspaceId);
+    expect(history.events).toEqual(expect.arrayContaining([expect.objectContaining({ eventType: "subscription.charged" })]));
+    expect(history.payments).toEqual([expect.objectContaining({ id: paymentId, status: "refunded" })]);
   });
 
   it("refunding an already-refunded payment is rejected (400) and does not re-call the provider", async () => {

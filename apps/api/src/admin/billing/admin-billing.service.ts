@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
-import { writeAdminAuditEntry, type Database } from "@snapurl/database";
+import { desc, eq, payments, writeAdminAuditEntry, type Database } from "@snapurl/database";
 import type {
   AdminRefundResult,
   AdminRevenue,
@@ -28,11 +28,9 @@ import {
 
    The refund is the only write. It is admin-only (the controller is behind
    AdminGuard) and AUDITED: writeAdminAuditEntry records the actor, the payment,
-   and the reason in the platform admin audit log, in the same transaction-free
-   path the other admin management writes use. The provider call + the local
-   status flip live in BillingService.refundPayment; this method wraps it with
-   the audit entry and maps each outcome to an HTTP response. There is no
-   self-serve refund — this surface is reachable only by a platform admin.
+   and the reason in the platform admin audit log in the payment transaction.
+   This method supplies the audit entry and maps outcomes to HTTP responses.
+   This surface is reachable only by a platform admin.
    ============================================================ */
 
 /** A month in milliseconds, for normalising a yearly price to monthly MRR.
@@ -68,9 +66,25 @@ export class AdminBillingService {
   /** The per-workspace billing-event history, newest first. The raw payloads
    *  stay in the table; this returns only the glanceable fields. */
   async workspaceEvents(workspaceId: string): Promise<AdminWorkspaceBillingEvents> {
-    const rows = await this.reader.workspaceEvents(workspaceId);
+    const [rows, recentPayments] = await Promise.all([
+      this.reader.workspaceEvents(workspaceId),
+      // Read refund status from the primary so the refreshed list can reflect
+      // a refund immediately.
+      this.db.select({
+        id: payments.id,
+        providerPaymentId: payments.providerPaymentId,
+        amount: payments.amount,
+        currency: payments.currency,
+        status: payments.status,
+        createdAt: payments.createdAt,
+      }).from(payments)
+        .where(eq(payments.workspaceId, workspaceId))
+        .orderBy(desc(payments.createdAt), desc(payments.id))
+        .limit(50),
+    ]);
     return {
       workspaceId,
+      payments: recentPayments.map((payment) => ({ ...payment, createdAt: payment.createdAt.toISOString() })),
       events: rows.map((e) => ({
         id: e.id,
         provider: e.provider,
@@ -133,7 +147,18 @@ export class AdminBillingService {
   async refund(paymentId: string, reason: string, actor: AdminActor): Promise<AdminRefundResult> {
     let result;
     try {
-      result = await this.billing.refundPayment(paymentId);
+      result = await this.billing.refundPayment(paymentId, (tx, payment) =>
+        writeAdminAuditEntry(tx, {
+          actorId: actor.admin.id,
+          actorLabel: actor.admin.email,
+          action: "admin.billing.refund",
+          targetType: "payment",
+          targetId: paymentId,
+          before: { status: payment.status, amount: payment.amount, currency: payment.currency },
+          after: { status: "refunded", reason },
+          requestIp: actor.ip,
+        }),
+      );
     } catch (err) {
       // #1023 — a provider failure refunding at Razorpay becomes a 409/422
       // (rejected) or 503 (unavailable) with a stable reason, never a 500. The
@@ -153,16 +178,6 @@ export class AdminBillingService {
       case "already_refunded":
         throw new BadRequestException("This payment has already been refunded.");
       case "refunded": {
-        await writeAdminAuditEntry(this.db, {
-          actorId: actor.admin.id,
-          actorLabel: actor.admin.email,
-          action: "admin.billing.refund",
-          targetType: "payment",
-          targetId: paymentId,
-          before: { status: result.before.status, amount: result.before.amount, currency: result.before.currency },
-          after: { status: "refunded", reason },
-          requestIp: actor.ip,
-        });
         return {
           paymentId,
           providerPaymentId: result.payment.providerPaymentId,

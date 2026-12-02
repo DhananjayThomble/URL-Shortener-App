@@ -3,12 +3,14 @@ import {
   and,
   billingEvents,
   eq,
+  not,
   memberships,
   payments,
   subscriptions,
   workspacePlanHistory,
   workspaces,
   type Database,
+  type Executor,
 } from "@snapurl/database";
 import type {
   BillingInterval,
@@ -52,7 +54,7 @@ export type RefundOutcome =
   | { outcome: "not_found" }
   | { outcome: "not_refundable"; payment: PaymentRow }
   | { outcome: "already_refunded"; payment: PaymentRow }
-  | { outcome: "refunded"; payment: PaymentRow; before: PaymentRow };
+  | { outcome: "refunded"; payment: PaymentRow };
 
 /* #988 / #970 — the TIMING of a plan change (upgrade now vs downgrade at cycle
    end) is decided by the plan's `sortOrder` in the live DB catalogue, read
@@ -144,45 +146,28 @@ export class BillingService {
     return this.provider.verifyWebhook(rawBody, signature);
   }
 
-  /**
-   * #989 — refund a stored payment at the provider, then mark it refunded
-   * locally. Admin-only and audited by the CALLER (AdminBillingService); this
-   * method does the provider call + the local status flip, and returns the row
-   * so the caller can record the before/after in the admin audit log.
-   *
-   * The money moves at the provider for the full captured amount — no partial
-   * amount is accepted, so a client can never name a figure. Refunding is
-   * idempotent-ish: a payment already `refunded` is returned unchanged without
-   * a second provider call. A payment that was never `captured` cannot be
-   * refunded (there is nothing to return) and is rejected.
-   */
-  async refundPayment(paymentId: string): Promise<RefundOutcome> {
-    // #1020 — the refunds kill switch. OFF refuses an admin refund with a named
-    // 503 BEFORE any provider call or local status flip, so no money moves and
-    // the payment row is untouched.
+  /** Request a full refund, then record its status and audit entry in the same transaction. */
+  async refundPayment(
+    paymentId: string,
+    auditRefund?: (tx: Executor, payment: PaymentRow) => Promise<void>,
+  ): Promise<RefundOutcome> {
     await this.killSwitches?.assertOn("billing.refunds");
 
-    const [row] = await this.db.select().from(payments).where(eq(payments.id, paymentId)).limit(1);
-    if (!row) return { outcome: "not_found" };
-    if (row.status === "refunded") {
-      return { outcome: "already_refunded", payment: row };
-    }
-    if (row.status !== "captured") {
-      // Only a captured payment can be refunded — a failed charge took no money.
-      return { outcome: "not_refundable", payment: row };
-    }
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx.select().from(payments).where(eq(payments.id, paymentId)).for("update");
+      if (!row) return { outcome: "not_found" };
+      if (row.status === "refunded") return { outcome: "already_refunded", payment: row };
+      if (row.status !== "captured") return { outcome: "not_refundable", payment: row };
 
-    // Provider call first: if it throws, the local row is NOT flipped, so a
-    // failed refund is visible (the payment stays captured) rather than being
-    // marked refunded when no money moved.
-    await this.provider.refund(row.providerPaymentId);
-
-    const [updated] = await this.db
-      .update(payments)
-      .set({ status: "refunded" })
-      .where(eq(payments.id, paymentId))
-      .returning();
-    return { outcome: "refunded", payment: updated ?? row, before: row };
+      // Hold the payment row across the bounded provider request so another
+      // admin waits for this result and can see the updated status after commit.
+      const amountMinor = Number(row.amount);
+      if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) return { outcome: "not_refundable", payment: row };
+      await this.provider.refund(row.providerPaymentId, amountMinor);
+      await tx.update(payments).set({ status: "refunded" }).where(eq(payments.id, paymentId));
+      await auditRefund?.(tx, row);
+      return { outcome: "refunded", payment: { ...row, status: "refunded" } };
+    });
   }
 
   /**
@@ -613,6 +598,8 @@ export class BillingService {
         .onConflictDoUpdate({
           target: [payments.provider, payments.providerPaymentId],
           set: { status: event.payment.status },
+          // A delayed payment event must not undo a completed admin refund.
+          setWhere: not(eq(payments.status, "refunded")),
         });
     }
 
