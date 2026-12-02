@@ -15,10 +15,13 @@
    query.
    ============================================================ */
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { captureBrowserException } from "@/lib/browser-telemetry";
 import { Button } from "@/components/ui";
-import { ReportProblemButton } from "@/components/feedback/report-problem";
+const ReportProblemButton = dynamic(() =>
+  import("@/components/feedback/report-problem").then((module) => module.ReportProblemButton),
+);
 
 export default function AppError({
   error,

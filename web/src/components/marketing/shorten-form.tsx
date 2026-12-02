@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
-import { tokens } from "@/lib/api/client";
+import { hasStoredAccessToken } from "@/lib/session-hint";
 import { heroShortenTarget, isPlausibleHttpUrl } from "@/lib/hero-shorten";
 
 /**
@@ -33,7 +33,7 @@ export function MarketingShortenForm() {
     setError(null);
     // Signed-in is signalled by a stored access token — the same thing the
     // dashboard route guard checks. No network round-trip on the landing page.
-    const signedIn = Boolean(tokens.access);
+    const signedIn = hasStoredAccessToken();
     router.push(heroShortenTarget(raw, signedIn));
   }
 
