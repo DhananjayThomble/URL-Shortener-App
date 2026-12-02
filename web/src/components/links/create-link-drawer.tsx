@@ -434,10 +434,8 @@ export function CreateLinkDrawer({
 
           <div className="flex items-center gap-[10px] px-5 py-[14px] border-t border-line bg-surface-2">
             {create.isError ? (
-              <span className="min-w-0 text-[12px] text-bad">{(create.error as Error).message}</span>
-            ) : (
-              <span className="min-w-0 text-[11.5px] text-ink-3">Links are never metered — only clicks are.</span>
-            )}
+              <span className="min-w-0 text-[12px] text-bad" role="alert">{(create.error as Error).message}</span>
+            ) : null}
             <div className="ml-auto flex shrink-0 gap-2">
               <Button type="button" onClick={requestClose}>
                 Cancel

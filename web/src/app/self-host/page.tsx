@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
-import { Card, CardBody, Chip, SectionLabel } from "@/components/ui";
+import { Card, CardBody, Chip, SectionLabel } from "@/components/ui/display";
 import { SELF_HOST_GUIDE_URL, SELF_HOST_QUICKSTART, SELF_HOST_REPO_URL } from "@/lib/self-host-quickstart";
 
 export const metadata: Metadata = {
@@ -38,7 +38,7 @@ const PRINCIPLES = [
 
 const CLOUD = [
   "Managed and updated for you",
-  "Currently free — only clicks are counted",
+  "Free plan on the shared SnapURL domain",
   "Nothing to provision or patch",
   "Start in seconds with an email and password",
 ];
@@ -47,7 +47,7 @@ const SELFHOST = [
   "Runs on your own infrastructure",
   "No SnapURL bill and no SnapURL in the loop",
   "Your database, your backups, your control",
-  "A Docker Compose stack: Postgres, the app and automatic TLS",
+  "Docker Compose for the backend and TLS, with the dashboard deployed separately",
 ];
 
 export default function SelfHostPage() {
@@ -81,6 +81,7 @@ export default function SelfHostPage() {
             </a>
             <Link
               href="/register"
+              prefetch={false}
               className="inline-block px-[18px] py-[10px] rounded-[var(--radius-sm)] bg-surface border border-line-2 text-ink-2 hover:text-ink hover:bg-surface-3 font-semibold text-[14px]"
             >
               Or try the cloud
@@ -160,6 +161,7 @@ export default function SelfHostPage() {
                 </ul>
                 <Link
                   href="/register"
+                  prefetch={false}
                   className="mt-6 block text-center px-[18px] py-[11px] rounded-[var(--radius-sm)] bg-accent text-accent-ink font-semibold text-[14px]"
                 >
                   Start free

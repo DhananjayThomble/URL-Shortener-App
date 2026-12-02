@@ -73,10 +73,23 @@ jobs:
           SHA: ${{ steps.upstream.outputs.sha }}
         run: node scripts/refresh-disposable-emails.mjs --sha "$SHA"
 
+      # With the optional repository-scoped app, the PR gets the ordinary
+      # pull_request CI event. The default GITHUB_TOKEN path needs a maintainer
+      # to approve the resulting workflow in the PR.
+      - name: Get the optional refresh app token
+        if: vars.DISPOSABLE_EMAIL_APP_ID != ''
+        id: refresh-app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.DISPOSABLE_EMAIL_APP_ID }}
+          private-key: ${{ secrets.DISPOSABLE_EMAIL_APP_PRIVATE_KEY }}
+          permission-pull-requests: write
+
       - name: Open a PR if the list changed
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.refresh-app.outputs.token || github.token }}
           SHA: ${{ steps.upstream.outputs.sha }}
+          REFRESH_APP_ID: ${{ vars.DISPOSABLE_EMAIL_APP_ID }}
         run: |
           set -euo pipefail
 
@@ -92,6 +105,11 @@ jobs:
           after="$(grep -cE '^  "' "$module" || true)"
 
           branch="chore/disposable-email-refresh-${SHA:0:12}"
+          existing="$(gh pr list --head "$branch" --state open --json url --jq '.[0].url // empty')"
+          if [ -n "$existing" ]; then
+            echo "A refresh PR is already open: $existing" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -b "$branch"
@@ -125,4 +143,7 @@ jobs:
             echo "### Disposable-email refresh: PR opened"
             echo
             echo "Upstream: \`$SHA\` — vendored domains $before → $after."
+            if [ -z "$REFRESH_APP_ID" ]; then
+              echo "A maintainer can select **Approve workflows to run** on the PR to start its required CI check."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"

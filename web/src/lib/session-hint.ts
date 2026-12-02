@@ -65,6 +65,15 @@ export function hasStoredSession(): boolean {
   return hasSessionHint(browserRead());
 }
 
+/** Match the dashboard shortcut's access-token check without loading the API client. */
+export function hasStoredAccessToken(): boolean {
+  try {
+    return Boolean(browserRead()?.(ACCESS_TOKEN_KEY));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Re-read storage and update <html>. Called whenever the tokens change in this
  * tab (client.ts#tokens.set/clear) and when another tab changes them (the

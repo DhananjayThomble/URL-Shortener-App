@@ -86,7 +86,7 @@ function RegisterForm() {
   }
 
   return (
-    <AuthShell title="Start free" sub="No card. Links, QR codes and edits are never metered.">
+    <AuthShell title="Start free" sub="Start on the shared SnapURL domain. No card required.">
       {hasGoogleAuth ? (
         <>
           <GoogleButton text="signup_with" next={nextParam} onChallenge={setChallengeToken} />
@@ -100,7 +100,7 @@ function RegisterForm() {
       {/* noValidate: the zod resolver is the one validator. Without it the
           browser's native bubble pre-empts the inline message for type="email"
           (#794), so a form showed two styles at once. */}
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3.5">
+      <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3.5">
         <Field label="Name" error={formState.errors.name?.message}>
           <Input {...register("name")} autoComplete="name" placeholder="Priya Raman" maxLength={NAME_MAX} />
         </Field>

@@ -48,18 +48,21 @@ export function SiteHeader({ className }: { className?: string }) {
         <div className="ml-auto hidden md:flex gap-[9px] items-center">
           <Link
             href="/login"
+            prefetch={false}
             className="auth-out px-[13px] py-[7px] rounded-[var(--radius-sm)] text-[13px] font-semibold text-ink-2 hover:bg-surface-3 hover:text-ink"
           >
             Sign in
           </Link>
           <Link
             href="/register"
+            prefetch={false}
             className="auth-out px-[13px] py-[7px] rounded-[var(--radius-sm)] text-[13px] font-semibold bg-accent text-accent-ink hover:bg-accent-2"
           >
             Start free
           </Link>
           <Link
             href="/links"
+            prefetch={false}
             className="auth-in px-[13px] py-[7px] rounded-[var(--radius-sm)] text-[13px] font-semibold bg-accent text-accent-ink hover:bg-accent-2"
           >
             Go to dashboard
@@ -98,6 +101,7 @@ export function SiteHeader({ className }: { className?: string }) {
           <div className="my-1 h-px bg-line" />
           <Link
             href="/login"
+            prefetch={false}
             onClick={() => setOpen(false)}
             className="auth-out px-[11px] py-[9px] rounded-[var(--radius-sm)] text-[14px] font-semibold text-ink-2 hover:bg-surface-3 hover:text-ink"
           >
@@ -105,6 +109,7 @@ export function SiteHeader({ className }: { className?: string }) {
           </Link>
           <Link
             href="/register"
+            prefetch={false}
             onClick={() => setOpen(false)}
             className="auth-out px-[11px] py-[9px] rounded-[var(--radius-sm)] text-[14px] font-semibold text-center bg-accent text-accent-ink hover:bg-accent-2"
           >
@@ -112,6 +117,7 @@ export function SiteHeader({ className }: { className?: string }) {
           </Link>
           <Link
             href="/links"
+            prefetch={false}
             onClick={() => setOpen(false)}
             className="auth-in px-[11px] py-[9px] rounded-[var(--radius-sm)] text-[14px] font-semibold text-center bg-accent text-accent-ink hover:bg-accent-2"
           >

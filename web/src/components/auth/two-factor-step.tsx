@@ -87,7 +87,7 @@ export function TwoFactorStep({
           : "Enter the 6-digit code from your authenticator app. Lost access to it? Use one of your recovery codes instead."
       }
     >
-      <form onSubmit={submitCode} className="flex flex-col gap-3.5">
+      <form method="post" onSubmit={submitCode} className="flex flex-col gap-3.5">
         <Field
           label={input.label}
           error={codeError ?? undefined}

@@ -15,10 +15,13 @@
    query.
    ============================================================ */
 
+import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import * as Sentry from "@sentry/nextjs";
+import { captureBrowserException } from "@/lib/browser-telemetry";
 import { Button } from "@/components/ui";
-import { ReportProblemButton } from "@/components/feedback/report-problem";
+const ReportProblemButton = dynamic(() =>
+  import("@/components/feedback/report-problem").then((module) => module.ReportProblemButton),
+);
 
 export default function AppError({
   error,
@@ -28,14 +31,12 @@ export default function AppError({
   reset: () => void;
 }) {
   // #995 — report the error to Sentry and keep its event id, so a "Report a
-  // problem" filed from this page links straight to the captured crash. When
-  // error tracking is off (no DSN) captureException returns a locally-generated
-  // id that no event matches, so we fall back to Next's error digest, which is
-  // what this page used before an error tracker existed.
+  // problem" filed from this page links straight to the captured crash.
+  // Without a tracker, keep Next's error digest as the support reference.
   const [eventId, setEventId] = useState<string | undefined>(error.digest);
   useEffect(() => {
-    const id = Sentry.captureException(error);
-    if (Sentry.isInitialized()) setEventId(id);
+    const id = captureBrowserException(error);
+    if (id) setEventId(id);
     // Surface it in the console in dev too.
     console.error(error);
   }, [error]);

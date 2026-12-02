@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import Razorpay from "razorpay";
 import type { RazorpayClient, RazorpayInvoiceEntity } from "./razorpay.provider.js";
 
@@ -57,8 +58,29 @@ export function makeRazorpayClient(keyId: string, keySecret: string): RazorpayCl
       return res.items ?? [];
     },
 
-    async refundPayment(paymentId) {
-      await rzp.payments.refund(paymentId, {});
+    async refundPayment(paymentId, amountMinor) {
+      // The SDK's refund method cannot send per-request headers. A stable key
+      // lets a retry recover when Razorpay accepted a refund before the app
+      // received its response or committed the local record.
+      const idempotencyKey = createHash("sha256").update(paymentId).digest("hex").slice(0, 32);
+      const response = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(paymentId)}/refund`, {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString("base64")}`,
+          "Content-Type": "application/json",
+          "X-Refund-Idempotency": idempotencyKey,
+        },
+        body: JSON.stringify({ amount: amountMinor }),
+        signal: AbortSignal.timeout(10_000),
+        redirect: "error",
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => null) as { error?: { code?: unknown } } | null;
+        const providerCode = data?.error?.code;
+        const code = typeof providerCode === "string" && /^[A-Z_]{1,60}$/.test(providerCode) ? providerCode : undefined;
+        throw Object.assign(new Error("Razorpay refund failed."), { statusCode: response.status, code });
+      }
+      await response.body?.cancel();
     },
 
     // #987 — create a Razorpay plan for an edited price. Razorpay plans are

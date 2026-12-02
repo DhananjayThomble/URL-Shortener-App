@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
-import { Card, CardBody, Chip, SectionLabel } from "@/components/ui";
+import { Card, CardBody, Chip, SectionLabel } from "@/components/ui/display";
 
 export const metadata: Metadata = {
   title: "Developers",
@@ -183,6 +183,7 @@ export default function ForDevelopersPage() {
           <div className="mt-6 flex flex-wrap gap-3 justify-center">
             <Link
               href="/register"
+              prefetch={false}
               className="inline-block px-[18px] py-[10px] rounded-[var(--radius-sm)] bg-accent text-accent-ink font-semibold text-[14px]"
             >
               Start free

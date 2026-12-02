@@ -14,6 +14,10 @@ import {
   AdminLinkPage,
   AdminMe,
   AdminRetryResult,
+  AdminRefundResult,
+  AdminRevenue,
+  AdminSubscriptionList,
+  AdminWorkspaceBillingEvents,
   AdminServiceHealth,
   AdminUserDetail,
   AdminUserList,
@@ -102,6 +106,39 @@ export function useAdminWorkspace(id: string) {
     queryKey: qk.adminWorkspace(id),
     queryFn: () => request(`/admin/workspaces/${id}`, AdminWorkspaceDetail),
     enabled: Boolean(id),
+  });
+}
+
+export function useAdminBillingRevenue() {
+  return useQuery({
+    queryKey: qk.adminBilling.revenue,
+    queryFn: () => request("/admin/revenue", AdminRevenue),
+  });
+}
+
+export function useAdminSubscriptions() {
+  return useQuery({
+    queryKey: qk.adminBilling.subscriptions,
+    queryFn: () => request("/admin/subscriptions", AdminSubscriptionList),
+  });
+}
+
+export function useAdminWorkspaceBilling(id: string) {
+  return useQuery({
+    queryKey: qk.adminBilling.workspace(id),
+    queryFn: () => request(`/admin/workspaces/${id}/billing-events`, AdminWorkspaceBillingEvents),
+  });
+}
+
+export function useAdminRefund(workspaceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ paymentId, reason }: { paymentId: string; reason: string }) =>
+      request(`/admin/payments/${paymentId}/refund`, AdminRefundResult, { method: "POST", body: { reason } }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.adminBilling.workspace(workspaceId) });
+      void qc.invalidateQueries({ queryKey: qk.adminBilling.revenue });
+    },
   });
 }
 

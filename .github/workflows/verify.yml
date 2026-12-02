@@ -1016,17 +1016,18 @@ jobs:
           echo "migration bookkeeping recovered: $restored_migrations rows"
           echo "backup/restore round-trip verified"
 
-  # Browser end-to-end tests (issue #353). Drives the dashboard in fixtures mode
-  # (NEXT_PUBLIC_USE_FIXTURES=true) — no API or database — so it is cheap enough
-  # to run per-PR. Chromium only; the browser binary is cached by Playwright
-  # version so most runs skip the download. Gated on `code` like the other jobs
-  # so a docs-only PR skips it (CI gate then treats the skip as acceptable).
+  # Both engines are required by ci-gate. A separate runner for WebKit keeps
+  # its system dependency installation inside its own job timeout.
   e2e:
-    name: Browser E2E (fixtures)
+    name: Browser E2E (fixtures, ${{ matrix.browser }})
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
     permissions:
       contents: read
     steps:
@@ -1052,70 +1053,44 @@ jobs:
       # version bump busts the cache and everything else reuses it.
       - name: Resolve Playwright version
         id: pw
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        working-directory: e2e
+        run: |
+          version="$(node -p "require('@playwright/test/package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Playwright browsers
-        id: pw-cache
+      - name: Cache Playwright browser binary
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+          key: playwright-ubuntu-24.04-${{ runner.arch }}-${{ matrix.browser }}-${{ steps.pw.outputs.version }}
 
-      - name: Install Chromium
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: pnpm --filter snapurl-e2e exec playwright install --with-deps chromium
-
-      # On a cache hit the browser binary is present but its OS deps may not be.
-      - name: Install Chromium system deps
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: pnpm --filter snapurl-e2e exec playwright install-deps chromium
+      # Playwright reuses cached binaries and still installs the OS libraries
+      # needed on a fresh runner.
+      - name: Install browser and system dependencies
+        env:
+          PLAYWRIGHT_BROWSER: ${{ matrix.browser }}
+        run: pnpm --filter snapurl-e2e exec playwright install --with-deps "$PLAYWRIGHT_BROWSER"
 
       - name: Run E2E
+        if: matrix.browser == 'chromium'
         run: pnpm --filter snapurl-e2e test:e2e
 
-      # Behaviour that lives in the real API client (web/src/lib/api/client.ts) is
-      # invisible in fixtures mode, which answers every call in-process. This lane
-      # builds the app with fixtures OFF and answers /api/v1 in the browser (#646).
-      # No API or database; it reuses port 3000 after the step above has released it.
+      # This suite exercises the real API client with intercepted responses.
       - name: Run E2E (real API client, mocked responses)
+        if: matrix.browser == 'chromium'
         run: pnpm --filter snapurl-e2e test:e2e:mocked-api
 
-      # WebKit lane (#886, design §2 "WebKit"). The merged #810 suite
-      # (e2e/webkit/, playwright.webkit.config.ts) is a real-client /
-      # browser-mocked-API lane on WebKit (iPhone 15) that reproduces the
-      # dark-theme <select> bug Chromium cannot see. It runs HERE, in the
-      # already-required e2e job, so WebKit becomes a required gate immediately
-      # (R8: WebKit joins the existing required job, unlike the report-only
-      # real-stack job). Same cache-hit split as Chromium above: on a cache MISS
-      # install the browser with its OS deps; on a HIT the binary is present but
-      # its deps may not be, so install deps only. The engine is WebKit, never
-      # Chromium — a missing/again-substituted engine would fail `playwright
-      # install webkit`, not silently fall back. Port 3100 (WEBKIT_PORT default)
-      # is free here; the config builds + starts its own production web server.
-      - name: Install WebKit
-        if: steps.pw-cache.outputs.cache-hit != 'true'
-        run: pnpm --filter snapurl-e2e exec playwright install --with-deps webkit
-
-      # On a cache HIT the cached ms-playwright dir may predate this WebKit lane
-      # (the cache key is the Playwright version, which a WebKit-only addition
-      # does not change), so the WebKit BROWSER can be absent even on a hit.
-      # `playwright install webkit` is idempotent — a no-op when the binary is
-      # already cached — so run it unconditionally on a hit, then its OS deps.
-      # It never substitutes Chromium: it installs the WebKit engine or fails.
-      - name: Install WebKit (cache hit)
-        if: steps.pw-cache.outputs.cache-hit == 'true'
-        run: |
-          pnpm --filter snapurl-e2e exec playwright install webkit
-          pnpm --filter snapurl-e2e exec playwright install-deps webkit
-
+      # The WebKit suite uses the iPhone 15 profile and catches rendering
+      # behavior Chromium cannot exercise.
       - name: Run WebKit (real API client, mocked responses)
+        if: matrix.browser == 'webkit'
         run: pnpm --filter snapurl-e2e test:webkit
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.browser }}
           path: |
             e2e/playwright-report/
             e2e/playwright-report-mocked-api/
@@ -1206,7 +1181,10 @@ jobs:
       # busts the cache, everything else reuses it.
       - name: Resolve Playwright version
         id: pw
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        working-directory: e2e
+        run: |
+          version="$(node -p "require('@playwright/test/package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browsers
         id: pw-cache
@@ -1364,7 +1342,10 @@ jobs:
       # busts the cache, everything else reuses it.
       - name: Resolve Playwright version
         id: pw
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        working-directory: e2e
+        run: |
+          version="$(node -p "require('@playwright/test/package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Cache Playwright browsers
         id: pw-cache

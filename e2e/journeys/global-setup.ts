@@ -19,8 +19,23 @@
  * design; this only loosens the staging platform the journeys drive, and the
  * global teardown drops the row so it never leaks to another run.
  */
-import { enableCustomDomains } from "./helpers";
+import { API_URL, QA_DATABASE_URL, enableCustomDomains, prepareAuthReservations } from "./helpers";
 
-export default async function globalSetup(): Promise<void> {
+export default async function globalSetup(): Promise<() => void> {
+  // Several journeys use Docker exec as well as HTTP and direct Postgres
+  // connections. Custom targets must opt in to both matching containers.
+  const api = new URL(API_URL);
+  const database = new URL(QA_DATABASE_URL);
+  const usesDefaultApi = api.hostname === "localhost" && api.port === "3001";
+  const usesDefaultDatabase = database.hostname === "localhost" && database.port === "5435";
+  if ((!usesDefaultApi || !usesDefaultDatabase) &&
+      (!process.env.QA_API_URL || !process.env.QA_DATABASE_URL ||
+       !process.env.QA_API_CONTAINER || !process.env.DB_CONTAINER)) {
+    throw new Error(
+      "For a custom journey stack, set QA_API_URL, QA_DATABASE_URL, QA_API_CONTAINER, and DB_CONTAINER to the same local stack.",
+    );
+  }
+
   await enableCustomDomains();
+  return prepareAuthReservations();
 }

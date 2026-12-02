@@ -7,7 +7,7 @@ import { BulkCreatePanel } from "@/components/links/bulk-create-panel";
 import { ImportPanel } from "@/components/links/import-panel";
 import { LinkRow } from "@/components/links/link-row";
 import { Button, Card, EmptyState, ErrorState, Input, Skeleton, Tabs } from "@/components/ui";
-import { useDomains, useExportLinks, useLinks } from "@/lib/api/hooks";
+import { useDomains, useExportLinks, useLinks, useMe } from "@/lib/api/hooks";
 import type { ListLinksQuery } from "@snapurl/contract";
 import { IMPORT_QUERY_PARAM } from "@/lib/import";
 import { countedDomains, plural } from "@/lib/plural";
@@ -44,6 +44,8 @@ function ImportDeepLink({ onOpen }: { onOpen: (sourceId: string) => void }) {
 }
 
 export default function LinksPage() {
+  const { data: me } = useMe();
+  const awaitingVerification = me?.role === "owner" && me.emailVerified === false;
   const [filter, setFilter] = useState<ListLinksQuery["status"]>("all");
   const [bulkOpen, setBulkOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -267,7 +269,13 @@ export default function LinksPage() {
               into the grid, where it would open a card on its own. */}
           <div className={cn(view === "grid" ? "grid grid-cols-1 xl:grid-cols-2 items-start gap-2" : "flex flex-col gap-2")}>
             {links.map((link, i) => (
-              <LinkRow key={`${view}:${link.id}`} link={link} defaultOpen={i === 0 && view === "list"} variant={view} />
+              <LinkRow
+                key={`${view}:${link.id}`}
+                link={link}
+                defaultOpen={i === 0 && view === "list"}
+                variant={view}
+                awaitingVerification={awaitingVerification}
+              />
             ))}
           </div>
 

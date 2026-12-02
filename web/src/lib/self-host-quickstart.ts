@@ -15,9 +15,9 @@ export const SELF_HOST_QUICKSTART_LINES = [
   "git clone https://github.com/DhananjayThomble/URL-Shortener-App.git",
   "cd URL-Shortener-App/deploy/single-node",
   "./init.sh",
-  "docker compose pull",
-  "docker compose up -d",
-  "docker compose --profile migrate up migrate",
+  "docker compose -f docker-compose.yml -f docker-compose.source.yml build",
+  "docker compose -f docker-compose.yml -f docker-compose.source.yml up -d",
+  "docker compose -f docker-compose.yml -f docker-compose.source.yml --profile migrate up migrate",
 ] as const;
 
 /** The block as shown: the commands with a comment marking the one step that is an edit, not a command. */
@@ -29,7 +29,7 @@ export const SELF_HOST_QUICKSTART = [
   "# 2. Configure: generates the secrets, then you set APP_DOMAIN and SHORT_DOMAIN in .env",
   SELF_HOST_QUICKSTART_LINES[2],
   "",
-  "# 3. Pull, start, and apply the database schema",
+  "# 3. Build, start, and apply the database schema",
   SELF_HOST_QUICKSTART_LINES[3],
   SELF_HOST_QUICKSTART_LINES[4],
   SELF_HOST_QUICKSTART_LINES[5],

@@ -52,7 +52,7 @@ export interface RazorpayClient {
     requiresCard?: boolean;
   }): Promise<{ id: string }>;
   cancelSubscription(subscriptionId: string, cancelAtCycleEnd: boolean): Promise<void>;
-  refundPayment(paymentId: string): Promise<void>;
+  refundPayment(paymentId: string, amountMinor: number): Promise<void>;
   /** #988 — move a subscription to a new plan id. `scheduleChangeAt` is
    *  "now" (prorated upgrade) or "cycle_end" (deferred downgrade), the two
    *  values Razorpay's subscription update accepts. */
@@ -431,12 +431,12 @@ export class RazorpayBillingProvider implements BillingProvider {
     return raw.map(mapInvoice);
   }
 
-  async refund(providerPaymentId: string): Promise<void> {
+  async refund(providerPaymentId: string, amountMinor: number): Promise<void> {
     // #1023 — a provider failure on the admin refund path becomes a typed
     // BillingProviderError, so the admin sees a 4xx/503 with a reason rather
     // than a generic 500, and the local payment row stays `captured` (the
     // service flips it only after this resolves).
-    await this.callProvider("refund", () => this.client.refundPayment(providerPaymentId));
+    await this.callProvider("refund", () => this.client.refundPayment(providerPaymentId, amountMinor));
   }
 
   /**

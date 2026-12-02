@@ -5,6 +5,7 @@ export const AuthUser = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
+  emailVerified: z.boolean().optional(),
   initials: z.string(),
   role: MemberRole,
   /** The plan of the workspace this session is in (#966). The web gates

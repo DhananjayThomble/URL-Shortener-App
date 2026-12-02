@@ -20,6 +20,9 @@
  */
 
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { mkdtempSync, readFileSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { createDatabase, domains, eq, memberships, platformSettings, refreshTokens, sql, users, workspaces } from "@snapurl/database";
 
@@ -85,8 +88,9 @@ export const RUN_PASSWORD = `journeys-pw-${RUN_ID}`;
  * the auth calls made on each route-class, and a deterministic wait until the
  * trailing-60s window has room BEFORE the next call. It paces the suite to the
  * real server limit exactly, independent of spec order, with no fixed sleeps
- * and without changing any assertion. Because a shard is one process, one
- * module-level record covers every spec that runs in it.
+ * and without changing any assertion. The suite runs one worker at a time,
+ * but each browser project can start a new worker. Their requests share the
+ * same API rate limits, so the global setup gives them one reservation file.
  *
  * API-side calls (registerUser) reserve a slot automatically. Browser-driven
  * logins (the UI sign-in specs) cannot be intercepted here, so those specs call
@@ -104,12 +108,25 @@ const THROTTLE_WINDOW_MS = 60_000;
    a slot never lands a hair early and 429s on a clock/transport skew. */
 const THROTTLE_MARGIN_MS = 1_500;
 
-/** Monotonic timestamps (ms) of the recent reserved calls, per route-class. */
+/** Wall-clock timestamps (ms) of recent reserved calls, per route class. */
 const authCallTimes: Record<ThrottledRoute, number[]> = {
   register: [],
   login: [],
   "2fa/verify": [],
 };
+
+export function prepareAuthReservations(): () => void {
+  const directory = mkdtempSync(join(tmpdir(), "snapurl-journey-auth-"));
+  const file = join(directory, "reservations.json");
+  writeFileSync(file, JSON.stringify(authCallTimes));
+  process.env.QA_AUTH_RESERVATIONS_FILE = file;
+
+  return () => {
+    delete process.env.QA_AUTH_RESERVATIONS_FILE;
+    unlinkSync(file);
+    rmdirSync(directory);
+  };
+}
 
 /* Serialise reservations per route so two concurrent awaits cannot both read a
    window as having room and then each take the last slot. Each reservation
@@ -123,18 +140,24 @@ const authReserveChain: Record<ThrottledRoute, Promise<void>> = {
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function reserveOne(route: ThrottledRoute): Promise<void> {
-  const times = authCallTimes[route];
+  const file = process.env.QA_AUTH_RESERVATIONS_FILE;
   for (;;) {
+    const reservations = file
+      ? JSON.parse(readFileSync(file, "utf8")) as typeof authCallTimes
+      : authCallTimes;
+    const times = reservations[route];
     const now = Date.now();
-    // Drop calls that have aged out of the trailing window.
-    while (times.length > 0 && now - times[0] >= THROTTLE_WINDOW_MS) times.shift();
+    const safeWindow = THROTTLE_WINDOW_MS + THROTTLE_MARGIN_MS;
+    // Keep the margin across project boundaries as well as within one worker.
+    while (times.length > 0 && now - times[0] >= safeWindow) times.shift();
     if (times.length < THROTTLE_LIMIT_PER_ROUTE) {
       // Room now — claim the slot and return.
       times.push(now);
+      if (file) writeFileSync(file, JSON.stringify(reservations));
       return;
     }
     // Full: wait until the oldest call ages out, then re-check.
-    const waitMs = times[0] + THROTTLE_WINDOW_MS - now + THROTTLE_MARGIN_MS;
+    const waitMs = times[0] + safeWindow - now;
     await sleep(waitMs);
   }
 }

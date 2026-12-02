@@ -66,7 +66,9 @@ export default function TeamPage() {
     return !!el && el.scrollWidth > el.clientWidth + 1;
   };
 
-  // Runs before paint, so an editor that does not fit never shows inline for a frame.
+  // Measure when the editor opens, before paint. Keep that placement through
+  // member-list refreshes so a role change cannot move controls under the cursor.
+  // The resize listener below handles changes in available screen space.
   useLayoutEffect(() => {
     if (editing === null) {
       setStacked(false);
@@ -78,7 +80,7 @@ export default function TeamPage() {
       return;
     }
     if (overflows()) setStacked(true);
-  }, [editing, stacked, members]);
+  }, [editing, stacked]);
 
   // On resize, drop back to inline and let the effect above measure again.
   useEffect(() => {

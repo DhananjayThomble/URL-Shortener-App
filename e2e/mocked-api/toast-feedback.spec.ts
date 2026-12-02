@@ -339,6 +339,7 @@ for (const vp of viewports) {
       const drawer = page.getByRole("dialog", { name: "Create a link" });
       await drawer.getByLabel("Destination URL").fill("https://example.com/landing");
       await drawer.getByLabel("Short link").fill("fresh");
+      await expect(drawer.getByRole("combobox", { name: "Short-link domain" })).toHaveValue("snap.to");
       await drawer.getByRole("button", { name: "Create link" }).click();
 
       await expect(drawer).toBeHidden();

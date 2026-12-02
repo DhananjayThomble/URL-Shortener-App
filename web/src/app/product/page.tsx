@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
-import { Card, CardBody, Chip, SectionLabel } from "@/components/ui";
+import { Card, CardBody, Chip, SectionLabel } from "@/components/ui/display";
 
 export const metadata: Metadata = {
   title: "Product",
@@ -14,7 +14,7 @@ const FEATURES = [
   {
     icon: "◈",
     title: "Your domain, your links",
-    body: "Bring any domain, get automatic SSL, and set root and 404 redirects. Add as many as you want — domains are never metered.",
+    body: "Start on the shared SnapURL domain. Custom-domain access follows your workspace plan and requires DNS and HTTPS setup.",
     points: ["Custom domains with DNS verification", "Custom aliases and clean back-halves", "Password protection and expiry with a fallback destination", "Tags and folders to keep a big workspace tidy"],
   },
   {
@@ -143,6 +143,7 @@ export default function ProductPage() {
           <div className="mt-6 flex flex-wrap gap-3 justify-center">
             <Link
               href="/register"
+              prefetch={false}
               className="inline-block px-[18px] py-[10px] rounded-[var(--radius-sm)] bg-accent text-accent-ink font-semibold text-[14px]"
             >
               Start free

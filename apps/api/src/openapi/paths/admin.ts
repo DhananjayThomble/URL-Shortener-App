@@ -278,7 +278,7 @@ route({
   method: "patch",
   path: "/admin/workspaces/{id}",
   tag: "Admin",
-  summary: "Manually set a workspace's plan and included clicks",
+  summary: "Grant a complimentary workspace plan or update workspace limits",
   params: IdParam,
   body: refs.AdminUpdateWorkspaceInput,
   responses: {
@@ -286,6 +286,7 @@ route({
     400: { description: "Neither plan nor clicksIncluded was provided" },
     403: { description: "The caller is not a platform admin" },
     404: { description: "No such workspace" },
+    409: { description: "PROVIDER_SUBSCRIPTION_OWNS_PLAN: change the plan through the billing provider" },
   },
 });
 
@@ -655,7 +656,7 @@ route({
   summary: "One workspace's billing-event history, newest first",
   params: IdParam,
   responses: {
-    200: { description: "The workspace's billing events", schema: refs.AdminWorkspaceBillingEvents },
+    200: { description: "The workspace's billing events and 50 most recent payments", schema: refs.AdminWorkspaceBillingEvents },
     403: { description: "The caller is not a platform admin" },
   },
 });

@@ -89,7 +89,7 @@ function LoginForm() {
           </div>
         </>
       ) : null}
-      <form onSubmit={onSubmit} className="flex flex-col gap-3.5">
+      <form method="post" onSubmit={onSubmit} className="flex flex-col gap-3.5">
         <Field label="Email" error={formState.errors.email?.message}>
           <Input {...register("email")} type="email" autoComplete="email" placeholder="you@company.com" />
         </Field>

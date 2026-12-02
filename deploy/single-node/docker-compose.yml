@@ -84,7 +84,7 @@ services:
       # fails fast (apps/api/src/config/env.ts).
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
-      WEB_ORIGIN: https://${APP_DOMAIN}
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://${APP_DOMAIN}}
       DEFAULT_DOMAIN: ${SHORT_DOMAIN}
       REDIRECT_ORIGIN: https://${SHORT_DOMAIN}
       # This profile keeps the cache in-process (no Redis) and batches clicks
@@ -124,7 +124,7 @@ services:
       # MUST match the API's JWT_ACCESS_SECRET (same .env variable): the redirect
       # service verifies unlock tokens the API signed.
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
-      WEB_ORIGIN: https://${APP_DOMAIN}
+      WEB_ORIGIN: ${WEB_ORIGIN:-https://${APP_DOMAIN}}
       # This profile reads link config straight from Postgres and writes clicks
       # straight to Postgres (no DynamoDB projection). That is the redirect
       # service's built-in behavior — it constructs the Postgres resolver and

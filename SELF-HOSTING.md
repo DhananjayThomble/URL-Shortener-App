@@ -2,8 +2,8 @@
 
 This is the guide for running SnapURL on one machine, behind your own domain,
 with automatic TLS. It is Profile 1 from the architecture epic: one host, one
-Postgres, [Caddy](https://caddyserver.com/) for TLS, and the three server images
-pulled from GHCR rather than built locally.
+Postgres, [Caddy](https://caddyserver.com/) for TLS, and three backend services.
+You can build the service images from source or use published images.
 
 Everything for this profile lives under [`deploy/single-node/`](./deploy/single-node/).
 That directory is intentionally separate from the repo-root
@@ -13,12 +13,21 @@ from source, throwaway secrets, host ports). Do not confuse the two.
 Follow the steps in order. A clean machine goes from `git clone` to a working
 shortener on a real domain with TLS by following this document only.
 
+The Compose profile runs the backend. For the dashboard, deploy the Next.js
+app separately with `NEXT_PUBLIC_API_URL=https://<APP_DOMAIN>/api/v1` and set
+`WEB_ORIGIN` in the Compose `.env` to the dashboard's public origin, for
+example `https://dashboard.example.com`. Keep the API and dashboard on the
+same site so browsers can send the session refresh cookie. The
+[frontend deployment guide](docs/DEPLOYMENT.md#frontend--vercel) covers the
+dashboard build and origin settings. Caddy manages HTTPS for `APP_DOMAIN` and
+`SHORT_DOMAIN`; additional aliases require operator-managed DNS and HTTPS.
+
 ## 1. Prerequisites
 
 - A Linux host with **Docker** and the **`docker compose` v2** plugin installed.
 - A **domain you control**, with two public DNS records pointing at this host's
   public IP:
-  - `APP_DOMAIN` (the dashboard + API host), for example `app.example.com`
+  - `APP_DOMAIN` (the backend API host), for example `api.example.com`
   - `SHORT_DOMAIN` (the short-link host), for example `snap.example.com`
 
   Create an **A record** for each (and an **AAAA record** too if the host has a
@@ -77,31 +86,42 @@ service verifies them, so both services read the **same** `JWT_ACCESS_SECRET`;
 the compose file already wires that one variable into both, so just keep it
 consistent and do not blank it out.
 
-## 4. Pull and start
+## 4. Build and start
 
-Pull the published images from GHCR, then start the stack in the background:
+Build the backend from the checkout and start the stack. Run these commands
+from `deploy/single-node` after configuring `.env`.
 
 ```bash
-docker compose pull
-docker compose up -d
+docker compose -f docker-compose.yml -f docker-compose.source.yml build
+docker compose -f docker-compose.yml -f docker-compose.source.yml up -d
 ```
 
-Only the `caddy` service publishes ports (80 and 443). Postgres, the API, the
-redirect service, and the worker have no host ports; they are reachable only on
-the internal compose network, and Caddy reverse-proxies inward to them.
+Only Caddy publishes ports 80 and 443. It forwards requests to the API and
+redirect services on the internal network. Include both Compose files for
+subsequent service commands. Rebuild the images after updating the checkout.
 
 ## 5. Migrate
 
-Apply the database schema with the one-shot `migrate` service. It lives under
-the `migrate` profile, so `docker compose up -d` never runs it implicitly:
+Apply the database schema using the one-shot `migrate` service.
 
 ```bash
-docker compose --profile migrate up migrate
+docker compose -f docker-compose.yml -f docker-compose.source.yml --profile migrate up migrate
 ```
 
 This applies the migrations under `packages/database` against the Postgres
 volume, then exits. Run it once before first use, and again after every upgrade
-(see [Upgrade](#8-upgrade)).
+(see [Upgrade](#9-upgrade)).
+
+### Use published images when available
+
+If you can access the SnapURL images in GHCR, you can use them in place of
+the source build. Run the following commands instead of steps 4 and 5.
+
+```bash
+docker compose pull
+docker compose up -d
+docker compose --profile migrate up migrate
+```
 
 ### Adopting `click_events` with pre-existing history
 

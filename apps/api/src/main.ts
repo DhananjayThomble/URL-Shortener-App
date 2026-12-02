@@ -163,12 +163,16 @@ async function bootstrap() {
      openapi/registry.ts for why. Mounted next to the prefix it documents
      (env.API_PREFIX/docs) rather than a fixed path, so it still lines up if
      that prefix is ever changed. */
-  const openApiDocument = buildOpenApiDocument(env.API_PREFIX);
   // zod-to-openapi's OpenAPIObject (openapi3-ts) and @nestjs/swagger's own
   // OpenAPIObject type are two independent declarations of the same OpenAPI
   // 3.0 JSON shape — structurally compatible at runtime, nominally distinct
-  // to the type checker. SwaggerModule.setup() only ever serializes this.
-  SwaggerModule.setup(`${env.API_PREFIX}/docs`, app, openApiDocument as unknown as OpenAPIObject);
+  // to the type checker. Nest caches the factory result after the first docs
+  // request, so application traffic never pays for generating the document.
+  SwaggerModule.setup(
+    `${env.API_PREFIX}/docs`,
+    app,
+    () => buildOpenApiDocument(env.API_PREFIX) as unknown as OpenAPIObject,
+  );
 
   await app.listen({ port: env.PORT, host: "0.0.0.0" });
 

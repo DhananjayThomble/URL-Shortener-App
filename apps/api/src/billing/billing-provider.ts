@@ -250,7 +250,7 @@ export interface BillingProvider {
   syncBillingDetails?(params: SyncBillingDetailsParams): Promise<void>;
 
   /** Refund a payment at the provider. */
-  refund(providerPaymentId: string): Promise<void>;
+  refund(providerPaymentId: string, amountMinor: number): Promise<void>;
 
   /**
    * Verify a webhook's signature against the RAW request body and, on success,

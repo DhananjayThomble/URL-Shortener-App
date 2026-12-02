@@ -4,7 +4,7 @@ import { SiteFooter } from "@/components/marketing/site-footer";
 import { MarketingShortenForm } from "@/components/marketing/shorten-form";
 
 const FEATURES = [
-  { icon: "◈", title: "Your domain, your links", body: "Bring any domain, get automatic SSL, and set root and 404 redirects. As many as you want — domains aren't metered." },
+  { icon: "◈", title: "Branded short links", body: "Start with the shared SnapURL domain. Custom domains depend on your workspace plan and the hosting setup." },
   { icon: "⇄", title: "Route by anything", body: "Send India to the India store, iOS to the App Store, and split the rest 50/50 for an A/B test. Rules run at the edge." },
   { icon: "▤", title: "Analytics without cookies", body: "Country, city, device, browser, referrer and conversions — measured with a daily-rotating hash. No IP stored, nothing left on the visitor's device." },
   { icon: "▩", title: "QR that stays correct", body: "Print it once, change where it points forever. SVG and PNG export, with your logo in the middle." },
@@ -30,7 +30,7 @@ export default function LandingPage() {
           </h1>
           <p className="text-[17.5px] text-ink-2 max-w-[56ch] mx-auto mt-5">
             Branded links, dynamic QR codes and analytics that set no cookies — on infrastructure you can run yourself. No
-            interstitial ads. No scan caps. Clicks are counted, never capped.
+            interstitial ads. See how people use your links and QR codes.
           </p>
 
           <MarketingShortenForm />
@@ -84,13 +84,10 @@ export default function LandingPage() {
 
         <div className="text-center mt-20">
           <h2 className="text-[clamp(26px,3.6vw,36px)] font-bold">
-            Everyone else meters four things.
-            <br />
-            We count one.
+            Create your first short link.
           </h2>
           <p className="text-ink-2 max-w-[54ch] mx-auto mt-3 text-[15.5px]">
-            Links, QR codes, destination edits and &ldquo;engagement data&rdquo; are unlimited. The only
-            number that moves is clicks.
+            Start free with short links, dynamic QR codes and cookieless analytics.
           </p>
           <Link
             href="/register"
