@@ -98,9 +98,20 @@ export const AdminBillingEventRow = z.object({
 });
 export type AdminBillingEventRow = z.infer<typeof AdminBillingEventRow>;
 
+export const AdminBillingPaymentRow = z.object({
+  id: z.string().uuid(),
+  providerPaymentId: z.string(),
+  amount: z.string(),
+  currency: z.string(),
+  status: z.string(),
+  createdAt: z.string(),
+});
+export type AdminBillingPaymentRow = z.infer<typeof AdminBillingPaymentRow>;
+
 export const AdminWorkspaceBillingEvents = z.object({
   workspaceId: z.string().uuid(),
   events: z.array(AdminBillingEventRow),
+  payments: z.array(AdminBillingPaymentRow).optional(),
 });
 export type AdminWorkspaceBillingEvents = z.infer<typeof AdminWorkspaceBillingEvents>;
 

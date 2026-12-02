@@ -11,6 +11,11 @@ export const qk = {
   adminUsers: (q?: string) => ["admin-users", q ?? "all"] as const,
   adminUser: (id: string) => ["admin-user", id] as const,
   adminWorkspaces: (q?: string) => ["admin-workspaces", q ?? "all"] as const,
+  adminBilling: {
+    subscriptions: ["admin-billing", "subscriptions"] as const,
+    revenue: ["admin-billing", "revenue"] as const,
+    workspace: (id: string) => ["admin-billing", "workspace", id] as const,
+  },
   adminWorkspace: (id: string) => ["admin-workspace", id] as const,
   adminWorkspaceViewAs: (id: string) => ["admin-workspace", id, "view-as"] as const,
   // #974 — admin system health and operations.

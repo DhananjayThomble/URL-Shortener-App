@@ -256,8 +256,8 @@ describe("RazorpayBillingProvider — checkout, enabled, and errors", () => {
     const { provider, fakeClient } = makeProvider();
     await provider.cancel("sub_fake_created", true);
     expect(fakeClient.cancelSubscription).toHaveBeenCalledWith("sub_fake_created", true);
-    await provider.refund("pay_fake_1");
-    expect(fakeClient.refundPayment).toHaveBeenCalledWith("pay_fake_1");
+    await provider.refund("pay_fake_1", 5900);
+    expect(fakeClient.refundPayment).toHaveBeenCalledWith("pay_fake_1", 5900);
   });
 });
 
@@ -363,7 +363,7 @@ describe("NoneBillingProvider — billing off", () => {
     await expect(
       none.updateSubscription({ providerSubscriptionId: "s", planKey: "pro", interval: "monthly", when: "now" }),
     ).rejects.toThrow();
-    await expect(none.refund("p")).rejects.toThrow();
+    await expect(none.refund("p", 5900)).rejects.toThrow();
   });
 
   it("#988 lists no invoices when billing is off (returns [], never throws)", async () => {
@@ -461,7 +461,7 @@ describe("#1023 provider WRITE methods turn a failure into a typed BillingProvid
 
   it("refund: a network failure becomes an `unavailable` error", async () => {
     const { provider } = makeProvider({ refundPayment: vi.fn(async () => { throw network; }) });
-    const err = await provider.refund("pay_fake_1").catch((e) => e);
+    const err = await provider.refund("pay_fake_1", 5900).catch((e) => e);
     expect(err).toBeInstanceOf(BillingProviderError);
     expect(err.kind).toBe("unavailable");
     expect(err.operation).toBe("refund");

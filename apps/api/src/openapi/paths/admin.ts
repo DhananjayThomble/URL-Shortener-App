@@ -655,7 +655,7 @@ route({
   summary: "One workspace's billing-event history, newest first",
   params: IdParam,
   responses: {
-    200: { description: "The workspace's billing events", schema: refs.AdminWorkspaceBillingEvents },
+    200: { description: "The workspace's billing events and 50 most recent payments", schema: refs.AdminWorkspaceBillingEvents },
     403: { description: "The caller is not a platform admin" },
   },
 });

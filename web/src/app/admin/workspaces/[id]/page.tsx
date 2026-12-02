@@ -19,6 +19,7 @@ import {
 } from "@/components/ui";
 import { useAdminUpdateWorkspace, useAdminViewAs, useAdminWorkspace } from "@/lib/api/hooks";
 import { plural } from "@/lib/plural";
+import { WorkspaceBilling } from "./workspace-billing";
 
 /* #969 — the admin workspace detail page: members, usage this month, the
    manual plan/limit edit, and the read-only "view as". View-as is a separate
@@ -101,6 +102,7 @@ export default function AdminWorkspaceDetailPage({ params }: { params: Promise<{
         </CardBody>
       </Card>
 
+      <WorkspaceBilling id={id} />
       <ViewAsPanel id={id} />
     </div>
   );

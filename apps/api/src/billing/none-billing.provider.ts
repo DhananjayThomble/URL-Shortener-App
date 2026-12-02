@@ -50,7 +50,7 @@ export class NoneBillingProvider implements BillingProvider {
     return [];
   }
 
-  async refund(_providerPaymentId: string): Promise<void> {
+  async refund(_providerPaymentId: string, _amountMinor: number): Promise<void> {
     throw new Error("Billing is disabled (BILLING_PROVIDER=none).");
   }
 
