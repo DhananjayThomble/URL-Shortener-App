@@ -143,6 +143,7 @@ export default function ProductPage() {
           <div className="mt-6 flex flex-wrap gap-3 justify-center">
             <Link
               href="/register"
+              prefetch={false}
               className="inline-block px-[18px] py-[10px] rounded-[var(--radius-sm)] bg-accent text-accent-ink font-semibold text-[14px]"
             >
               Start free

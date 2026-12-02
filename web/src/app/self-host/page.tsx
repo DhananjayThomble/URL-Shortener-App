@@ -81,6 +81,7 @@ export default function SelfHostPage() {
             </a>
             <Link
               href="/register"
+              prefetch={false}
               className="inline-block px-[18px] py-[10px] rounded-[var(--radius-sm)] bg-surface border border-line-2 text-ink-2 hover:text-ink hover:bg-surface-3 font-semibold text-[14px]"
             >
               Or try the cloud
@@ -160,6 +161,7 @@ export default function SelfHostPage() {
                 </ul>
                 <Link
                   href="/register"
+                  prefetch={false}
                   className="mt-6 block text-center px-[18px] py-[11px] rounded-[var(--radius-sm)] bg-accent text-accent-ink font-semibold text-[14px]"
                 >
                   Start free

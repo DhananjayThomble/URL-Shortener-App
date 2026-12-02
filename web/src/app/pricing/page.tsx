@@ -67,6 +67,7 @@ export default function PricingPage() {
               </ul>
               <Link
                 href="/register"
+                prefetch={false}
                 className="mt-6 block text-center px-[18px] py-[11px] rounded-[var(--radius-sm)] bg-accent text-accent-ink font-semibold text-[14px]"
               >
                 Start free
