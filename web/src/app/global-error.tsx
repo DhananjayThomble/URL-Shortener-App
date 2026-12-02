@@ -9,7 +9,7 @@
    off (no DSN). Kept dependency-light: no app shell, no workspace query. */
 
 import { useEffect } from "react";
-import * as Sentry from "@sentry/nextjs";
+import { captureBrowserException } from "@/lib/browser-telemetry";
 
 export default function GlobalError({
   error,
@@ -18,7 +18,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    captureBrowserException(error);
   }, [error]);
 
   return (
