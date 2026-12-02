@@ -132,10 +132,15 @@ export class PlansService {
    * clobbered and a second boot is a no-op. Safe to call on every boot.
    */
   async seedIfEmpty(): Promise<void> {
-    const [{ n }] = await this.db.select({ n: sql<number>`count(*)::int` }).from(plans);
-    if ((n ?? 0) > 0) return;
+    const [existing] = await this.db.select({ id: plans.id }).from(plans).limit(1);
+    if (existing) return;
 
-    await this.db.transaction(async (tx) => {
+    const seeded = await this.db.transaction(async (tx) => {
+      // There is no row to lock yet. Serialize initial writers while keeping
+      // reads available, then recheck in case another instance seeded first.
+      await tx.execute(sql`LOCK TABLE ${plans} IN SHARE ROW EXCLUSIVE MODE`);
+      const [current] = await tx.select({ id: plans.id }).from(plans).limit(1);
+      if (current) return false;
       for (const seed of SEED_PLANS) {
         const [plan] = await tx
           .insert(plans)
@@ -162,9 +167,10 @@ export class PlansService {
           .returning({ id: planVersions.id });
         await tx.update(plans).set({ currentVersionId: version!.id }).where(eq(plans.id, plan!.id));
       }
+      return true;
     });
     this.invalidate();
-    this.logger.log(`Seeded ${SEED_PLANS.length} default plans.`);
+    if (seeded) this.logger.log(`Seeded ${SEED_PLANS.length} default plans.`);
   }
 
   /** The whole catalogue (cached), ordered by sortOrder then key. When the DB
