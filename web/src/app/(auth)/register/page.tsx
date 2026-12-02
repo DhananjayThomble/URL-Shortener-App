@@ -100,7 +100,7 @@ function RegisterForm() {
       {/* noValidate: the zod resolver is the one validator. Without it the
           browser's native bubble pre-empts the inline message for type="email"
           (#794), so a form showed two styles at once. */}
-      <form onSubmit={onSubmit} noValidate className="flex flex-col gap-3.5">
+      <form method="post" onSubmit={onSubmit} noValidate className="flex flex-col gap-3.5">
         <Field label="Name" error={formState.errors.name?.message}>
           <Input {...register("name")} autoComplete="name" placeholder="Priya Raman" maxLength={NAME_MAX} />
         </Field>

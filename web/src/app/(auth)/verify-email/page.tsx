@@ -101,7 +101,7 @@ function VerifyEmailContent() {
           If that address needs verifying, we&apos;ve sent a new link.
         </p>
       ) : (
-        <form onSubmit={onResend} className="flex flex-col gap-3.5">
+        <form method="post" onSubmit={onResend} className="flex flex-col gap-3.5">
           <Field label="Email" error={resendFormState.errors.email?.message}>
             <Input {...registerResend("email")} type="email" autoComplete="email" placeholder="you@company.com" />
           </Field>
