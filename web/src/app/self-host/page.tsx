@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
-import { Card, CardBody, Chip, SectionLabel } from "@/components/ui";
+import { Card, CardBody, Chip, SectionLabel } from "@/components/ui/display";
 import { SELF_HOST_GUIDE_URL, SELF_HOST_QUICKSTART, SELF_HOST_REPO_URL } from "@/lib/self-host-quickstart";
 
 export const metadata: Metadata = {
