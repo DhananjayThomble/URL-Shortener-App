@@ -21,15 +21,22 @@ import { expect, test } from "@playwright/test";
 import {
   makeEmail,
   seedUser,
-  seedAccount,
   API_URL,
+  TOKEN_KEY,
+  REFRESH_KEY,
 } from "./helpers";
 
 test.describe("Journey 12 — Sign out", () => {
   test("sign out: session ends, /login reached, refresh token revoked", async ({ page }) => {
     /* ---- Setup: a logged-in session ---- */
     const session = await seedUser(makeEmail("j12"));
-    await seedAccount(page, session);
+    // Seed once. A script that runs on every navigation would put the revoked
+    // tokens back after sign-out and mask the real same-tab behavior.
+    await page.goto("/");
+    await page.evaluate(({ tokenKey, refreshKey, access, refresh }) => {
+      localStorage.setItem(tokenKey, access);
+      localStorage.setItem(refreshKey, refresh);
+    }, { tokenKey: TOKEN_KEY, refreshKey: REFRESH_KEY, access: session.accessToken, refresh: session.refreshToken });
 
     await page.goto("/links");
     await expect(page).toHaveURL(/\/links/);
@@ -66,24 +73,8 @@ test.describe("Journey 12 — Sign out", () => {
     expect(freshPageUrl, "Fresh page with no tokens must redirect to /login").toMatch(/\/login/);
 
     /* ---- 5. Same context: navigate to /links from the signed-out page ---- */
-    // After sign-out, the same browser context's localStorage has no tokens.
-    // page.goto("/links") will load the route and the guard fires useMe() → 401.
-    // However the React Query staleTime=5min means the cached me data may serve
-    // the first render. We wait for the guard to fire by using networkidle.
-    await page.goto("/links", { waitUntil: "networkidle", timeout: 30_000 });
-    const sameContextUrl = page.url();
-
-    if (!sameContextUrl.includes("/login")) {
-      console.log(
-        `[FINDING] J12: After sign-out, page.goto("/links") in the same browser context ` +
-        `lands on "${sameContextUrl}" (not /login). ` +
-        `Root cause: (app)/layout.tsx route guard uses useMe() with staleTime=5min. ` +
-        `After sign-out, React Query cache still holds the stale me object for up to 5 min, ` +
-        `so the guard's isError branch never fires within that window. ` +
-        `A fresh browser context (no cache) correctly redirects to /login (verified above: ${freshPageUrl}). ` +
-        `Oracle: layout.tsx useMe() staleTime=5*60_000 + tokens.clear() does not invalidate the cache.`,
-      );
-    }
+    await page.goto("/links");
+    await expect(page).toHaveURL(/\/login\?next=%2Flinks/);
 
     /* ---- 6. Server-side refresh token is revoked ---- */
     const refreshRes = await fetch(`${API_URL}/auth/refresh`, {

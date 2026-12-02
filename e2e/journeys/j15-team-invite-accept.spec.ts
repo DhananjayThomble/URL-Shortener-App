@@ -28,11 +28,12 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
-import { API_URL, RUN_ID, RUN_PASSWORD, makeEmail, registerUser, reserveAuthSlots, reserveLoginSlots, type Session } from "./helpers";
+import { API_URL, DEFAULT_DOMAIN, RUN_ID, RUN_PASSWORD, makeEmail, registerUser, reserveAuthSlots, reserveLoginSlots, type Session } from "./helpers";
 
 const run = promisify(execFile);
 const API_CONTAINER = process.env.QA_API_CONTAINER ?? "snapurl-staging-api-1";
 const DB_CONTAINER = process.env.DB_CONTAINER ?? "snapurl-staging-postgres";
+const WEB_ORIGIN = process.env.QA_WEB_ORIGIN ?? "http://localhost:3000";
 
 /** The newest link of the given kind in the newest matching mail to `email`. */
 async function mailLink(email: string, path: "/invite" | "/verify-email"): Promise<string> {
@@ -157,7 +158,8 @@ test.describe("Journey 15 — Team invitation accept (#668)", () => {
   test("(a) new user: emailed link -> register -> verify -> accept; owner sees them active as Viewer", async ({ browser }) => {
     await inviteViaUi(ownerPage, newcomerEmail, "Viewer");
     const link = await mailLink(newcomerEmail, "/invite");
-    expect(link).toMatch(/^http:\/\/localhost:3000\/invite\?token=[A-Za-z0-9_-]{43}$/);
+    expect(new URL(link).origin).toBe(WEB_ORIGIN);
+    expect(link.slice(WEB_ORIGIN.length)).toMatch(/^\/invite\?token=[A-Za-z0-9_-]{43}$/);
 
     newcomerCtx = await browser.newContext();
     newcomerPage = await newcomerCtx.newPage();
@@ -205,7 +207,7 @@ test.describe("Journey 15 — Team invitation accept (#668)", () => {
     const ws = (await (await api(token, "/workspaces/current")).json()) as { id: string };
     expect(ws.id).toBe(owner.workspaceId);
     // ...as a Viewer, which the API enforces.
-    expect((await api(token, "/links", { method: "POST", body: JSON.stringify({ destination: "https://example.com/j15", domain: "localhost:3002" }) })).status).toBe(403);
+    expect((await api(token, "/links", { method: "POST", body: JSON.stringify({ destination: "https://example.com/j15", domain: DEFAULT_DOMAIN }) })).status).toBe(403);
     expect(((await (await api(token, "/auth/me")).json()) as { role: string }).role).toBe("viewer");
 
     // Owner's /team: active, Viewer, no longer pending. Once accepted the row
@@ -285,7 +287,7 @@ test.describe("Journey 15 — Team invitation accept (#668)", () => {
       // An Editor may create links in the joined workspace.
       const created = await api(await browserToken(page), "/links", {
         method: "POST",
-        body: JSON.stringify({ destination: "https://example.com/j15-editor", domain: "localhost:3002" }),
+        body: JSON.stringify({ destination: "https://example.com/j15-editor", domain: DEFAULT_DOMAIN }),
       });
       expect(created.status).toBe(201);
     } finally {
