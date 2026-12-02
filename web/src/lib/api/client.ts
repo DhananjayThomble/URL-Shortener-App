@@ -1,4 +1,7 @@
-import { z } from "zod";
+import type { z } from "zod";
+import { ApiError } from "./error";
+
+export { ApiError } from "./error";
 import { friendlyApiMessage, isTotpDisableCredentialRejection } from "@snapurl/contract";
 import { ACCESS_TOKEN_KEY, REFRESH_TOKEN_KEY, syncSessionHint } from "../session-hint";
 
@@ -78,17 +81,6 @@ export const tokens = {
  */
 export function currentWorkspaceId(): string | undefined {
   return workspaceIdOf(tokens.access);
-}
-
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-    readonly detail?: unknown,
-  ) {
-    super(message);
-    this.name = "ApiError";
-  }
 }
 
 /**
