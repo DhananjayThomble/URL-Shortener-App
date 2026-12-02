@@ -34,7 +34,7 @@ describe("self-host quick start (#795)", () => {
     }
   });
 
-  it("keeps the guide's order: clone, init, pull, up, migrate", () => {
+  it("keeps the guide's order: clone, init, build, up, migrate", () => {
     const all = guideCommands();
     const positions = SELF_HOST_QUICKSTART_LINES.map((c) => all.indexOf(c));
     expect(positions.every((p) => p >= 0)).toBe(true);

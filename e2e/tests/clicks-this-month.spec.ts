@@ -7,7 +7,6 @@ import { seedSession } from "../support/session";
    Oracles (none of them is the component under test):
    - docs/DECISIONS.md, Billing: `clicksIncluded` is a column nothing enforces;
      the bar "drew a cap that does not exist … Now a plain count."
-   - /pricing: "Clicks · counted, never capped".
    - Settings → Usage, which already renders the bare monthly count. The sidebar
      and the drawer must agree with it exactly, so the expected number is read
      off that page rather than hard-coded — the check holds against the
@@ -34,7 +33,7 @@ async function expectPlainCount(widget: Locator, expected: string) {
   // No denominator, no meter, no capped-quota wording.
   await expect(widget).not.toContainText("/");
   await expect(widget).not.toContainText(/one quota/i);
-  await expect(widget).toContainText(/never capped/i);
+  await expect(widget).toContainText(/total recorded for this workspace/i);
   await expect(widget.locator("i, [role=progressbar], meter, progress")).toHaveCount(0);
 }
 

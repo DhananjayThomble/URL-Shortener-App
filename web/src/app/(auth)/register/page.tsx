@@ -86,7 +86,7 @@ function RegisterForm() {
   }
 
   return (
-    <AuthShell title="Start free" sub="No card. Links, QR codes and edits are never metered.">
+    <AuthShell title="Start free" sub="Start on the shared SnapURL domain. No card required.">
       {hasGoogleAuth ? (
         <>
           <GoogleButton text="signup_with" next={nextParam} onChallenge={setChallengeToken} />

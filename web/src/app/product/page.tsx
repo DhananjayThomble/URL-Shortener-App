@@ -14,7 +14,7 @@ const FEATURES = [
   {
     icon: "◈",
     title: "Your domain, your links",
-    body: "Bring any domain, get automatic SSL, and set root and 404 redirects. Add as many as you want — domains are never metered.",
+    body: "Start on the shared SnapURL domain. Custom-domain access follows your workspace plan and requires DNS and HTTPS setup.",
     points: ["Custom domains with DNS verification", "Custom aliases and clean back-halves", "Password protection and expiry with a fallback destination", "Tags and folders to keep a big workspace tidy"],
   },
   {

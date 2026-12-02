@@ -45,9 +45,9 @@ one Docker Compose stack, or on the free hosted instance.
 ## How it compares
 
 A URL shortener is a crowded market. Where SnapURL differs is that it is open
-source and self-hostable: the same code runs on the free hosted instance and on
-your own hardware, with no feature held behind a plan tier and no per-link or
-per-click meter.
+source and self-hostable. The same code runs on the hosted instance and on your
+own infrastructure. Self-hosters control their workspace plans and limits.
+The hosted Free plan uses the shared short-link domain.
 
 The table below compares the **entry paid tier** and a few headline limits of
 the three best-known hosted shorteners against self-hosting SnapURL. Every
@@ -60,10 +60,10 @@ vendor's page the cell says **see vendor** rather than guess.
 | | **SnapURL (self-hosted)** | **Bitly** | **Rebrandly** | **Short.io** |
 | --- | --- | --- | --- | --- |
 | Pricing model | MIT, free — you run it | Freemium, per-plan | Freemium, per-plan | Freemium, per-plan |
-| Free tier | Not applicable (all features, self-run) | $0: 5 links/mo, 2 QR/mo [¹] | $0: 10 links/mo, 10 QR/mo, 1 custom domain [²] | $0: 1,000 branded links total, 5 domains, 50,000 tracked clicks/mo [³] |
+| Free tier | Operator-managed plans | $0: 5 links/mo, 2 QR/mo [¹] | $0: 10 links/mo, 10 QR/mo, 1 custom domain [²] | $0: 1,000 branded links total, 5 domains, 50,000 tracked clicks/mo [³] |
 | Entry paid tier | — | Core **$10/mo** billed annually ($120/yr) [¹] | Essentials **$16/mo** monthly ($11/mo annual) [²] | Hobby **$3/mo** at annual billing [³] |
-| Monthly link cap | No cap (your database) | Free 5 → Core 100 → Growth 500 → Premium 3,000/mo [¹] | Free 10 → Essentials 250 → Professional 1,500 → Growth 3,500/mo [²] | Account totals, not monthly: Free 1,000 → paid tiers higher [³] |
-| Custom domain | Unlimited (your DNS) | From Growth **$29/mo** annual [¹] | 1 on Free; more on paid [²] | 5 on Free; more on paid [³] |
+| Link limits | Set by your deployment's workspace plans | Free 5 → Core 100 → Growth 500 → Premium 3,000/mo [¹] | Free 10 → Essentials 250 → Professional 1,500 → Growth 3,500/mo [²] | Account totals, not monthly: Free 1,000 → paid tiers higher [³] |
+| Custom domain | Operator-managed plan, DNS, and HTTPS | From Growth **$29/mo** annual [¹] | 1 on Free; more on paid [²] | 5 on Free; more on paid [³] |
 | Branded links | Yes | From Growth [¹] | Yes (paid tiers) | Yes, incl. Free [³] |
 | City-level analytics | Yes (edge header, no IP stored) | From Premium **$199/mo** annual [¹] | From Professional [²] | see vendor [³] |
 | Mobile deep linking | `deepLink` flag (no app-store routing) | From Premium [¹] | From Growth [²] | Pro tier and up [³] |
@@ -78,8 +78,9 @@ Sources, accessed 2026-11-02:
 This is a product-surface comparison of publicly listed plans, not an endorsement
 or a benchmark. SnapURL does not try to match every feature of a mature
 commercial product — see [docs/COMPETITIVE-GAP-ANALYSIS.md](./docs/COMPETITIVE-GAP-ANALYSIS.md)
-for an honest account of what it does not yet do (forms, app-store deep linking,
-OAuth sign-in, bulk create and CSV export).
+for the original competitive analysis. The current product includes forms,
+Google sign-in, bulk link creation, and link CSV export. App-store fallback
+routing remains outside the current product.
 
 ## Quick start
 
@@ -117,17 +118,18 @@ rather than shipping invented data.
 
 ## Self-hosting
 
-SnapURL self-hosts as a single Docker Compose stack on one machine: Postgres, the
-three server images from GHCR, and [Caddy](https://caddyserver.com/) for automatic
-TLS. From a clean machine it is a handful of commands:
+The single-node Docker Compose stack runs Postgres, the three backend services,
+and [Caddy](https://caddyserver.com/) for automatic TLS on the stack's two
+configured hostnames. Deploy the Next.js dashboard separately and point it at
+the API. Build and start the backend using these commands.
 
 ```bash
 git clone https://github.com/DhananjayThomble/URL-Shortener-App.git
 cd URL-Shortener-App/deploy/single-node
 ./init.sh                                  # generates the secrets, then edit .env for your domains
-docker compose pull
-docker compose up -d
-docker compose --profile migrate up migrate
+docker compose -f docker-compose.yml -f docker-compose.source.yml build
+docker compose -f docker-compose.yml -f docker-compose.source.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.source.yml --profile migrate up migrate
 ```
 
 The full walk-through — DNS and prerequisites, the minimum and optional env vars

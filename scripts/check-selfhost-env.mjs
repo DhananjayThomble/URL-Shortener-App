@@ -23,6 +23,7 @@ import { dirname, join } from "node:path";
  * here with the reason it is an exception, so the list cannot grow silently. */
 export const EXCEPTIONS = new Map([
   ["DATABASE_URL", "an ALTERNATIVE to the compose path ('if instead you set DATABASE_URL ...'), not a key you set in the single-node .env"],
+  ["NEXT_PUBLIC_API_URL", "a build-time variable for the separately deployed Next.js dashboard"],
   ["BACKUP_DIR", "an env override read only by backup.sh, not app config"],
   ["PG_DUMP", "an env override read only by backup.sh (point it at a version-matched client)"],
   ["PSQL", "an env override read only by restore.sh"],

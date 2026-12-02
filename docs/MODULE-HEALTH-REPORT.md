@@ -1,5 +1,9 @@
 # SnapURL module health report
 
+> Historical test report from before the production AWS deployment, Google sign-in,
+> and Razorpay integration. See [the current architecture](ARCHITECTURE.md) and
+> [deployment guide](DEPLOYMENT.md) for the supported stack.
+
 **Tested:** 2026-08-28  
 **Branch:** `fix/auth-session-gate`  
 **Scope:** Local module-to-module smoke test from A to Z, using the current source, compiled applications, local Postgres, and the seeded demo account.

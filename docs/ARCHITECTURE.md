@@ -27,7 +27,7 @@ is stated plainly rather than dressed up as a choice.
 | `AnalyticsReader` | `apps/api/src/analytics/analytics.reader.ts` | `PostgresAnalyticsReader` only. The seam is real and bound via DI (`ANALYTICS_READER` in `analytics.module.ts`), but a columnar adapter is future work — this port is genuinely still single-adapter today, and that is not hidden. |
 | `CacheStore` | `packages/cache/src/cache-store.ts` | `MemoryCacheStore` (default), `RedisCacheStore`, `DynamoDbCacheStore`, selected by `CACHE_DRIVER` through `createCacheStore` in `packages/cache/src/factory.ts`. The redis and dynamodb branches `await import()` lazily, so a memory-only deployment never loads `ioredis` or the AWS SDK. |
 | `SaltSource` | `apps/redirect/src/salt.ts` | `PostgresSaltCache` (the `daily_salts` table, used whenever the redirect holds a Postgres handle) and `CacheStoreSaltCache` (reads/writes the shared `CacheStore` — DynamoDB on the AWS profile — which is what lets the redirect leave Postgres entirely). |
-| Mail seam | `apps/api/src/mail/mail.service.ts` | `MailService.send` with the `outbox` transport (writes each message under `os.tmpdir()/snapurl-outbox`). The `ses` branch logs "not wired yet" and is future work. |
+| Mail | `apps/api/src/mail/mail.service.ts` | The default `outbox` transport writes mail locally. Operators can also configure SES for delivery. |
 
 The point of every one of these seams is that turning an AWS feature on is a
 config change, not a rewrite. The two projection switches (`LINK_PROJECTION`,
@@ -42,11 +42,9 @@ byte-for-byte unchanged.
 
 Postgres throughout. `CACHE_DRIVER` unset or `memory`, so the in-memory
 `CacheStore`; in-process click batching; `LINK_PROJECTION` unset;
-`CLICK_SINK=postgres`. Nothing to run alongside the app, no container to warm,
-no extra dependency. This is what `docker compose --profile full` runs, and it
-is **the only profile with a green smoke run in CI today** (both smoke suites
-pass against the composed stack). It is the honest baseline the other two are
-measured against.
+`CLICK_SINK=postgres`. The root Compose stack exercises this profile in CI.
+The [single-node deployment guide](../SELF-HOSTING.md) uses published
+backend images and Caddy. Deploy the dashboard separately.
 
 ### Profile 2 — Horizontally scaled / cloud-agnostic
 
@@ -55,8 +53,9 @@ so reads through `readDb` land on the replica while writes stay on the primary).
 Redis for the `CacheStore`, rate-limit counters, queueing and sketch merging —
 one container that runs anywhere. Optional columnar analytics *behind* the
 `AnalyticsReader` port (the seam is there; the adapter is not yet). The Helm
-chart lives in `deploy/helm`. This profile has no green CI smoke run yet, so by
-the epic's honesty rule it is documented as **experimental**.
+chart lives in `deploy/helm`. The [Helm workflow](../.github/workflows/deploy-helm.yml)
+deploys it to a local Kubernetes cluster and verifies multi-replica rate
+limiting.
 
 ### Profile 3 — AWS-native serverless
 
@@ -69,14 +68,11 @@ the VPC still salts its visitor hashes without a Postgres connection; egress is
 governed by `natStrategy`; and under `LINK_PROJECTION=dynamo` + `CLICK_SINK=sqs`
 the redirect drops its `vpcSettings` and leaves the VPC entirely.
 
-Following [DECISIONS.md](./DECISIONS.md)'s honesty framing, the adapters and the
-CDK shape are **built and CI/synth-proven**, but **no real `cdk deploy`** has run
-against a real account. So a real edge invocation, a real SQS round trip, and a
-real no-VPC DynamoDB resolution are all **deploy-deferred**. This profile is
-therefore **experimental** — it has no green CI smoke run. It is *not*
-"404s-on-everything": that was the pre-#274 state, before the origin request
-policy forwarded the viewer headers and the resolver/sink adapters landed, and
-it is no longer true.
+This profile runs the hosted backend. The [deployment workflow](../.github/workflows/deploy-aws.yml)
+updates the AWS stack, runs migrations, promotes the corresponding dashboard
+build on Vercel, and runs a redirect smoke check before publishing a release.
+See the [operations runbooks](runbooks/README.md) for production alarms and
+recovery steps.
 
 ---
 

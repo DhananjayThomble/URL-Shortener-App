@@ -99,8 +99,7 @@ cat <<'EOF'
 Done. Next steps:
   1. Edit .env and set APP_DOMAIN, SHORT_DOMAIN (and optionally ACME_EMAIL).
   2. Point public DNS records for both domains at this host.
-  3. Apply migrations:  docker compose --profile migrate up migrate
-  4. Start the stack:   docker compose up -d
+  3. Build and start the backend using steps 4 and 5 in ../../SELF-HOSTING.md.
 
 Secrets were written to .env and are not printed here. Keep .env private.
 EOF
