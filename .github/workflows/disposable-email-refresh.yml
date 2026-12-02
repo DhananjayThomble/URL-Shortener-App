@@ -122,8 +122,9 @@ jobs:
             --title "chore: refresh disposable-email list (upstream ${SHA:0:12})" \
             --body-file /tmp/pr-body.md
 
-          # A pull request opened with GITHUB_TOKEN does not start ordinary
-          # pull_request workflows. workflow_dispatch is an explicit exception.
+          # GITHUB_TOKEN puts the pull_request run in approval-required state.
+          # Dispatch Verify explicitly on this branch, which this job just
+          # created from main and populated only with the pinned list artifacts.
           gh workflow run verify.yml --ref "$branch"
 
           {
