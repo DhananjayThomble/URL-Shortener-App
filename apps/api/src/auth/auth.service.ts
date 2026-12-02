@@ -682,6 +682,7 @@ export class AuthService {
       id: user.id,
       name: user.name,
       email: user.email,
+      emailVerified: user.emailVerifiedAt !== null,
       initials: initialsOf(user.name),
       role: membership.role as AuthUser["role"],
       plan: await this.planFor(membership.workspaceId),
@@ -915,6 +916,7 @@ export class AuthService {
         id: user.id,
         name: user.name,
         email: user.email,
+        emailVerified: user.emailVerifiedAt !== null,
         initials: initialsOf(user.name),
         role: accepted.role as AuthUser["role"],
         plan: await this.planFor(accepted.workspaceId),
@@ -939,7 +941,7 @@ export class AuthService {
   }
 
   private async issueSession(
-    user: { id: string; name: string; email: string },
+    user: { id: string; name: string; email: string; emailVerifiedAt: Date | null },
     workspaceId: string,
     role: string,
     userAgent?: string,
@@ -958,6 +960,7 @@ export class AuthService {
         id: user.id,
         name: user.name,
         email: user.email,
+        emailVerified: user.emailVerifiedAt !== null,
         initials: initialsOf(user.name),
         role: role as AuthUser["role"],
         plan: await this.planFor(workspaceId),

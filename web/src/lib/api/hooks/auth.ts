@@ -26,12 +26,16 @@ import { signedInTarget } from "../../safe-next";
 import { hasStoredSession } from "../../session-hint";
 import { qk } from "./keys";
 
+const EMAIL_VERIFICATION_EVENT = "snapurl.emailVerificationChanged";
+
 export function useMe(opts: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: qk.me,
     queryFn: () => request("/auth/me", AuthUser),
     retry: false,
     staleTime: 5 * 60_000,
+    // Clicking the verification email can complete the flow in a different tab.
+    refetchOnWindowFocus: (query) => query.state.data?.emailVerified === false ? "always" : false,
     enabled: opts.enabled ?? true,
   });
 }
@@ -201,10 +205,32 @@ export function useConfirmPasswordReset() {
  * anonymous: true, same as the password-reset pair. resend mirrors request's
  * anti-enumeration shape (202, no usable body). */
 export function useVerifyEmail() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: EmailVerifyInput) =>
       request("/auth/email/verify", z.undefined(), { method: "POST", body, anonymous: true }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: qk.me });
+      try {
+        window.localStorage.setItem(EMAIL_VERIFICATION_EVENT, String(Date.now()));
+      } catch {
+        // Verification succeeded even if this browser blocks storage.
+      }
+    },
   });
+}
+
+export function useEmailVerificationSync() {
+  const qc = useQueryClient();
+  useEffect(() => {
+    const onVerification = (event: StorageEvent) => {
+      if (event.key === EMAIL_VERIFICATION_EVENT) {
+        void qc.invalidateQueries({ queryKey: qk.me });
+      }
+    };
+    window.addEventListener("storage", onVerification);
+    return () => window.removeEventListener("storage", onVerification);
+  }, [qc]);
 }
 
 export function useResendEmailVerification() {
