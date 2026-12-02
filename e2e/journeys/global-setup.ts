@@ -19,9 +19,9 @@
  * design; this only loosens the staging platform the journeys drive, and the
  * global teardown drops the row so it never leaks to another run.
  */
-import { API_URL, QA_DATABASE_URL, enableCustomDomains } from "./helpers";
+import { API_URL, QA_DATABASE_URL, enableCustomDomains, prepareAuthReservations } from "./helpers";
 
-export default async function globalSetup(): Promise<void> {
+export default async function globalSetup(): Promise<() => void> {
   // Several journeys use Docker exec as well as HTTP and direct Postgres
   // connections. Custom targets must opt in to both matching containers.
   const api = new URL(API_URL);
@@ -37,4 +37,5 @@ export default async function globalSetup(): Promise<void> {
   }
 
   await enableCustomDomains();
+  return prepareAuthReservations();
 }
