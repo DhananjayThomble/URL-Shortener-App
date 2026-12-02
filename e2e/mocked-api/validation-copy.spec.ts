@@ -169,6 +169,8 @@ test.describe("forms editor length limits (#792)", () => {
     await page.getByRole("button", { name: "New form" }).click();
     await page.getByRole("button", { name: "+ Add a field" }).click();
 
+    await expect(page.getByLabel("Field 1 label", { exact: true })).toBeFocused();
+
     const capped: Array<[string, number]> = [
       ["Title", 160],
       ["Description", 500],
@@ -179,7 +181,7 @@ test.describe("forms editor length limits (#792)", () => {
     for (const [name, limit] of capped) {
       const box = page.getByLabel(name, { exact: true });
       await expect(box, name).toHaveAttribute("maxlength", String(limit));
-      await box.fill("a".repeat(limit + 40));
+      await box.pressSequentially("a".repeat(limit + 1));
       await expect(box, name).toHaveValue("a".repeat(limit));
     }
     expect(api.callsTo("POST", "/forms")).toHaveLength(0);

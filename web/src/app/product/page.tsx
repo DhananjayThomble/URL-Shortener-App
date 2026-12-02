@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
-import { Card, CardBody, Chip, SectionLabel } from "@/components/ui";
+import { Card, CardBody, Chip, SectionLabel } from "@/components/ui/display";
 
 export const metadata: Metadata = {
   title: "Product",

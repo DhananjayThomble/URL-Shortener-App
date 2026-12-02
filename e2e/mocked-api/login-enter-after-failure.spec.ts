@@ -69,6 +69,7 @@ test.describe("Enter after a failed sign-in (#778)", () => {
     // Enter, with no click in between, is a real submission (the reported symptom) …
     await page.keyboard.press("Enter");
     await expect.poll(() => loginPasswords(api)).toEqual(["wrong password 1", "wrong password 1"]);
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
     await expect(page.getByText(BAD_LOGIN)).toBeVisible();
     // … because focus did not fall to <body> (the cause).
     await expect(password).toBeFocused();
@@ -93,6 +94,7 @@ test.describe("Enter after a failed sign-in (#778)", () => {
     await password.fill("wrong password 2");
     await password.press("Enter");
     await expect.poll(() => loginPasswords(api)).toEqual(["wrong password 1", "wrong password 2"]);
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
 
     // Implicit submission works from the email field too.
     await password.fill(GOOD_PASSWORD);
@@ -118,6 +120,7 @@ test.describe("Enter after a failed sign-in (#778)", () => {
     // Enter with no click in between re-sends the code (the reported symptom) …
     await page.keyboard.press("Enter");
     await expect.poll(() => verifyCodes(api)).toEqual(["000000", "000000"]);
+    await expect(page.getByRole("button", { name: "Verify", exact: true })).toBeEnabled();
     await expect(page.getByText(BAD_CODE)).toBeVisible();
     // … because focus did not fall to <body> (the cause).
     await expect(code).toBeFocused();
@@ -144,6 +147,7 @@ test.describe("Enter after a failed sign-in (#778)", () => {
     await code.fill("111111");
     await code.press("Enter");
     await expect.poll(() => verifyCodes(api)).toEqual(["000000", "111111"]);
+    await expect(page.getByRole("button", { name: "Verify", exact: true })).toBeEnabled();
     await code.fill(TOTP);
     await code.press("Enter");
     await expect(page).toHaveURL(`${baseURL}/links`);
