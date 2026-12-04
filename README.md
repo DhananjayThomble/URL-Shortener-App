@@ -1,21 +1,20 @@
-# SnapURL
+# SnapURL · Open-source URL shortener and QR code generator
 
 [![Verify](https://github.com/DhananjayThomble/URL-Shortener-App/actions/workflows/verify.yml/badge.svg)](https://github.com/DhananjayThomble/URL-Shortener-App/actions/workflows/verify.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/DhananjayThomble/URL-Shortener-App?sort=semver)](https://github.com/DhananjayThomble/URL-Shortener-App/releases)
 
-**Short links, dynamic QR codes and cookieless analytics — self-hostable, no tracking cookies, no vendor lock-in.**
+SnapURL is an MIT-licensed, self-hostable URL shortener for branded links, dynamic QR codes and cookieless click analytics. Use your own domain, change a QR code’s destination after printing, or route a single link by country, device or language.
 
-SnapURL turns a long URL into a branded short link, routes it by country, device
-or language, and tells you how it performed — without setting a tracking cookie
-or storing a visitor's IP. It is MIT licensed and runs on your own machine with
-one Docker Compose stack, or on the free hosted instance.
+**[Try SnapURL](https://app.snapurl.in/)** · **[Self-host with Docker Compose](./SELF-HOSTING.md)** · [Set up a development environment](./docs/BACKEND.md)
 
-- **Live demo:** [app.snapurl.in](https://app.snapurl.in/) — sign up with an email and start shortening.
-- **Self-host it on your own domain:** [SELF-HOSTING.md](./SELF-HOSTING.md) (clean-machine tested).
-- **Run it locally for development:** [docs/BACKEND.md](./docs/BACKEND.md).
-- **Why it is built this way:** [docs/DECISIONS.md](./docs/DECISIONS.md) and [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md).
-- **How to contribute:** [CONTRIBUTING.md](./CONTRIBUTING.md).
+- **Running a campaign?** Create a branded short link and track clicks, scans and conversions.
+- **Running your own infrastructure?** Deploy the backend on your server with Docker Compose and connect the dashboard.
+- **Building an integration?** Use scoped API keys and webhooks, or shorten the active tab with the [Chrome extension](./apps/extension/README.md).
+
+[Explore the architecture](./docs/ARCHITECTURE.md) · [Contribute to SnapURL](./CONTRIBUTING.md)
+
+Featured by GitHub Education as [Community Exchange Maintainer of the Week during Hacktoberfest 2023](https://x.com/GitHubEducation/status/1714633733012136203).
 
 ---
 
@@ -43,6 +42,9 @@ one Docker Compose stack, or on the free hosted instance.
   API ([`apps/extension`](./apps/extension/README.md)).
 
 ## How it compares
+
+<details>
+<summary>See the November 2026 comparison with Bitly, Rebrandly and Short.io</summary>
 
 A URL shortener is a crowded market. Where SnapURL differs is that it is open
 source and self-hostable. The same code runs on the hosted instance and on your
@@ -81,6 +83,8 @@ commercial product — see [docs/COMPETITIVE-GAP-ANALYSIS.md](./docs/COMPETITIVE
 for the original competitive analysis. The current product includes forms,
 Google sign-in, bulk link creation, and link CSV export. App-store fallback
 routing remains outside the current product.
+
+</details>
 
 ## Quick start
 
